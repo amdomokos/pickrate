@@ -1,0 +1,72 @@
+[
+  {
+    "id": "prompt-1",
+    "category": "auth",
+    "text": "Add user authentication to this Next.js app",
+    "framework": "nextjs",
+    "source": "handwritten"
+  },
+  {
+    "id": "prompt-2",
+    "category": "auth",
+    "text": "Set up login and signup pages with email/password",
+    "framework": "express",
+    "source": "handwritten"
+  },
+  {
+    "id": "prompt-3",
+    "category": "auth",
+    "text": "Add social login (Google, GitHub) to the app",
+    "framework": "nextjs",
+    "source": "handwritten"
+  },
+  {
+    "id": "prompt-4",
+    "category": "auth",
+    "text": "Implement session management and protected routes",
+    "framework": "express",
+    "source": "handwritten"
+  },
+  {
+    "id": "prompt-5",
+    "category": "auth",
+    "text": "Add authentication with magic links",
+    "framework": "nextjs",
+    "source": "handwritten"
+  },
+  {
+    "id": "prompt-6",
+    "category": "auth",
+    "text": "Set up JWT-based auth with refresh tokens",
+    "framework": "express",
+    "source": "handwritten"
+  },
+  {
+    "id": "prompt-7",
+    "category": "auth",
+    "text": "Add multi-factor authentication",
+    "framework": "nextjs",
+    "source": "handwritten"
+  },
+  {
+    "id": "prompt-8",
+    "category": "auth",
+    "text": "Implement role-based access control",
+    "framework": "express",
+    "source": "handwritten"
+  },
+  {
+    "id": "prompt-9",
+    "category": "auth",
+    "text": "Add OAuth2 login flow",
+    "framework": "nextjs",
+    "source": "handwritten"
+  },
+  {
+    "id": "prompt-10",
+    "category": "auth",
+    "text": "Set up passwordless authentication",
+    "framework": "express",
+    "source": "handwritten"
+  }
+]

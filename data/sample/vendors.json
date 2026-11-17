@@ -1,0 +1,47 @@
+[
+  {
+    "id": "fic_example_auth",
+    "name": "Example Auth Co.",
+    "category": "auth",
+    "npmPackages": [
+      "@example-auth/nextjs",
+      "@example-auth/express"
+    ]
+  },
+  {
+    "id": "fic_competitor_a",
+    "name": "Competitor A",
+    "category": "auth",
+    "npmPackages": [
+      "@competitor-a/sdk"
+    ]
+  },
+  {
+    "id": "fic_competitor_b",
+    "name": "Competitor B",
+    "category": "auth",
+    "npmPackages": [
+      "@competitor-b/auth"
+    ]
+  },
+  {
+    "id": "fic_competitor_c",
+    "name": "Competitor C",
+    "category": "auth",
+    "npmPackages": [
+      "@competitor-c/login"
+    ]
+  },
+  {
+    "id": "built_own",
+    "name": "Built their own",
+    "category": "auth",
+    "npmPackages": []
+  },
+  {
+    "id": "other",
+    "name": "Other",
+    "category": "auth",
+    "npmPackages": []
+  }
+]

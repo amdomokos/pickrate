@@ -1,0 +1,92 @@
+[
+  {
+    "id": "sug-1",
+    "vendorId": "fic_example_auth",
+    "target": "mcp_tool_description",
+    "targetRef": "create_user",
+    "signal": "static",
+    "evidence": {
+      "score": 35,
+      "missingPoints": [
+        "when to use",
+        "limitations",
+        "examples"
+      ]
+    },
+    "currentText": "Creates a new user account.",
+    "proposedText": "Creates a new user account with email and password. Use this when implementing signup flows. Requires email (string) and password (string, min 8 chars). Returns the user object with id and created_at. Does not send a verification email — call send_verification separately.",
+    "status": "draft",
+    "effort": "small",
+    "provenance": "sample"
+  },
+  {
+    "id": "sug-2",
+    "vendorId": "fic_example_auth",
+    "target": "mcp_tool_description",
+    "targetRef": "verify_token",
+    "signal": "failure_cluster",
+    "evidence": {
+      "failureType": "wrong_param",
+      "count": 23,
+      "exampleRunIds": [
+        "d73eb438-a907-4d09-8402-c802d7c57008",
+        "e658d9db-24f7-44ac-bb2d-e8717ea679b8"
+      ]
+    },
+    "currentText": "Verifies a token.",
+    "proposedText": "Verifies a JWT access token and returns the decoded payload. Pass the raw Bearer token string (without the 'Bearer ' prefix). Returns { sub, email, exp } on success, or throws TOKEN_EXPIRED / TOKEN_INVALID.",
+    "status": "draft",
+    "effort": "small",
+    "provenance": "sample"
+  },
+  {
+    "id": "sug-3",
+    "vendorId": "fic_example_auth",
+    "target": "mcp_tool_description",
+    "targetRef": "get_config",
+    "signal": "routing",
+    "evidence": {
+      "neverCalledRate": 0.72,
+      "totalRuns": 180
+    },
+    "currentText": "Gets configuration.",
+    "proposedText": "Returns the auth configuration for the current project, including allowed OAuth providers, session duration, and redirect URLs. Use this before calling create_user or verify_token to check which auth methods are enabled.",
+    "status": "draft",
+    "effort": "small",
+    "provenance": "sample"
+  },
+  {
+    "id": "sug-4",
+    "vendorId": "fic_example_auth",
+    "target": "docs_page",
+    "targetRef": "https://docs.example-auth.com/quickstart",
+    "signal": "failure_cluster",
+    "evidence": {
+      "failureType": "missing_step",
+      "count": 45,
+      "docUrl": "https://docs.example-auth.com/quickstart"
+    },
+    "status": "draft",
+    "effort": "medium",
+    "provenance": "sample"
+  },
+  {
+    "id": "sug-5",
+    "vendorId": "fic_example_auth",
+    "target": "mcp_tool_description",
+    "targetRef": "set_credentials",
+    "signal": "routing",
+    "evidence": {
+      "confusionPair": [
+        "set_credentials",
+        "get_config"
+      ],
+      "confusionCount": 15
+    },
+    "currentText": "Sets credentials for the project.",
+    "proposedText": "Stores API credentials (client_id, client_secret) for an OAuth provider. Only needed during initial setup — not for per-request auth. If you need to read the current config, use get_config instead.",
+    "status": "draft",
+    "effort": "small",
+    "provenance": "sample"
+  }
+]
