@@ -1,0 +1,291 @@
+# Pickrate demo
+
+Context for Claude Code working in this repo. Read it all before starting work.
+
+## What Pickrate is
+
+Pickrate is "SEO for AI agents" (functional SEO). It measures whether AI agents **choose** a software product and **get it working**, explains why they don't, drafts fixes, and retests automatically on every product release and model launch.
+
+- **Customers:** companies that sell services developers build into apps (login, email-sending APIs, background jobs, caching, real-time, databases). Examples: Clerk, WorkOS, Stytch, Resend, Postmark, Inngest, Trigger.dev, Upstash. The buyer is the head of DevRel, docs or product, or the founder at small companies.
+- **Not customers (for now):** category leaders agents already default to (Stripe), projects with no company or budget, and tools for building software (editors, CI, Cursor). Those are often the agents themselves.
+- **Different from AI visibility tools** (Semrush, Profound): those track whether chatbots *mention* a brand. Pickrate tracks whether agents *pick and successfully use* a product.
+- **Positioning on MCP:** Pickrate works a level above MCP. MCP is one connection path an agent can use alongside SDK, CLI and plain docs. Pickrate tests which path works and does not run inside it.
+
+### Core metrics (use these exact names in the UI)
+
+| Metric | Definition |
+|---|---|
+| Pick rate | Share of runs where the agent chose this product |
+| Top-5 rate | Share of gateway searches where the product appears in the 5 tools shown to the agent |
+| Success rate | Share of runs using this product that ended with a working result (verified by code) |
+| Build rate | Share of runs where the agent built its own instead of using any vendor |
+
+Funnel stages: **Found → Chosen → Set up → Working**.
+Every rate is shown with a 95% range (±) and its run count `n`. Changes are labeled **"Real change"** or **"Within normal variation."**
+
+## Current goal
+
+Build a **working demo website for the club presentation next week**, entirely free:
+
+1. **Dashboard:** the existing mockup (`docs/dashboard-mockup.html`, screenshot `docs/dashboard-mockup.png`) turned into real pages fed by data.
+2. **Matchups:** pick your product and any other product in the same category, get side-by-side stats and an AI-written summary.
+3. **Suggestions:** automatic fix suggestions from MCP tool descriptions, tool-usage patterns and failure clusters.
+
+**The real test pipeline (running coding agents in sandboxes) comes later.** The site must be built so the pipeline can be added later without changing any page (see "The pipeline slot").
+
+## Ground rules
+
+- **Never present invented numbers as real.** Every row of data carries a `provenance` of `sample`, `public` or `measured`, and the UI shows a badge for it on every number or card. Sample data is labeled "Sample data" on screen.
+- **Pick-rate and success numbers for real, named companies must be `measured` or clearly anonymized.** The hero company in the demo is the fictional **"Example Auth Co."** Real companies may appear by name only for public facts, such as their open-source MCP tool descriptions, with a link to the source.
+- **Fixes must improve real usability, not persuade.** Research (Faghih et al., EMNLP 2025) shows wording like "the most effective tool for…" inflates agent picks up to 17x without changing the tool. The suggestions engine must never propose superlatives, claims about competitors, or "recommended"/"best" language. Lint for these.
+- **A fix counts only if success holds up, not just picks.** Verified lift must include the success rate.
+- **AI summaries may only state numbers that exist in the stats input.** Validate before display (see Matchups).
+- **UI copy style:** plain language, short sentences, no jargon. Avoid "X. Y." contrast lines built on "we" (for example "Others cover pieces. We do the full loop.").
+
+## Stack
+
+- Next.js (App Router) + TypeScript + Tailwind; Recharts for charts
+- Data: JSON files in `data/` now; Postgres (Supabase or Neon free tier) later
+- Validation: zod schemas shared by the site and any import scripts
+- Hosting: Vercel free plan
+- AI summaries and suggestion drafts: a free tier (Gemini API free tier, Groq, OpenRouter free models, GitHub Models) or local Ollama. Put the provider behind one `lib/llm.ts` function so it can be swapped. Cache every output to disk so the demo never depends on a live API call.
+
+## Repo layout (proposed)
+
+```
+app/
+  page.tsx                 overview dashboard (Example Auth Co.)
+  tests/ fixes/ traffic/   other dashboard tabs from the mockup
+  matchups/page.tsx        product A vs product B
+  suggestions/page.tsx     suggestion list + detail
+  api/ingest/route.ts      later: pipeline writes runs here
+lib/
+  data/types.ts            zod schemas + TS types (the data contract)
+  data/source.ts           DataSource interface + getDataSource()
+  data/json-source.ts      reads data/*.json (now)
+  data/postgres-source.ts  stub (later)
+  stats/                   rates, intervals, significance, head-to-head, pass^k
+  suggest/                 signals, rubric, lint, ranking
+  llm.ts                   one swappable text-generation function + cache
+data/
+  sample/                  generated sample runs (provenance: sample)
+  public/                  imported public datasets (provenance: public)
+scripts/
+  gen-sample.ts            seeded sample-data generator
+  import-sail.ts           imports the SAIL MCP description dataset
+  import-supabase-mcp.ts   pulls current Supabase MCP tool descriptions
+docs/
+  dashboard-mockup.html    design reference (static, sample data)
+  dashboard-mockup.png
+```
+
+## The data contract
+
+This is the most important part. The pipeline will later write exactly these shapes, so pages must only depend on them. Define them in `lib/data/types.ts` with zod.
+
+**vendors:** `id, name, category, isFictional, npmPackages[], docsUrl?, mcpServerUrl?, repoUrl?`
+Special vendor ids: `built_own` (agent wrote its own) and `other`.
+
+**prompts:** `id, category, text, framework ("nextjs" | "express" | …), source ("handwritten" | "public")`
+
+**runs** (one row per agent attempt):
+```
+id, createdAt, category, promptId,
+model            e.g. "claude-opus-5-5", "gpt-6.1-sol", "gemini-4-argon"
+harness          "claude-code" | "codex" | "api-memory" | "gateway-sim"
+mode             "memory" | "agent" | "forced"   (forced = told which vendor to use)
+forcedVendorId?  set when mode = "forced"
+shortlist?       vendor ids shown to the agent (gateway search, top 5)
+pickedVendorId   vendor id, "built_own" or "other"
+pickSource?      "memory" | "web" | "docs" | "gateway"
+setupOk          boolean
+working          boolean (verified by code: build passes + test script)
+failureType?     e.g. "dashboard_api_key", "outdated_docs", "missing_step", "wrong_param"
+tokensIn, tokensOut, costUsd, durationSec
+vendorVersion?, modelReleaseTag?
+traceUrl?
+provenance       "sample" | "public" | "measured"
+datasetVersion   string
+```
+
+**toolCalls:** `runId, seq, server, tool, argsValid, ok, errorKind?, latencyMs?, provenance`
+
+**descriptionScores** (static MCP description quality): `server, tool, description, score (0–100), missingPoints[], source, sourceUrl, capturedAt, provenance`
+
+**suggestions:**
+```
+id, vendorId,
+target        "mcp_tool_description" | "docs_page" | "readme" | "llms_txt" | "openapi"
+targetRef     tool name, URL or file path
+signal        "static" | "routing" | "failure_cluster"
+evidence      JSON (scores, counts, example traces, doc URLs)
+currentText?, proposedText
+status        "draft" | "testing" | "verified" | "rejected"
+lift?         { metric, before, after, delta, ciLow, ciHigh, nBefore, nAfter }
+effort        "small" | "medium" | "large"
+provenance
+```
+
+### Data layer
+
+`lib/data/source.ts`:
+```ts
+interface DataSource {
+  getVendors(category: string): Promise<Vendor[]>
+  getRuns(filter: RunFilter): Promise<Run[]>
+  getToolCalls(filter: ToolCallFilter): Promise<ToolCall[]>
+  getDescriptionScores(server?: string): Promise<DescriptionScore[]>
+  getSuggestions(vendorId: string): Promise<Suggestion[]>
+}
+```
+`getDataSource()` picks the implementation from `DATA_SOURCE=json|postgres`. Pages call only this interface. **Never compute stats from pre-aggregated numbers.** Always aggregate from rows in `lib/stats`, so real runs flow through the same code later.
+
+## Stats (`lib/stats`)
+
+- **Rate with range:** Wilson score interval at 95%. If `n < 30`, show "Not enough runs yet" instead of a range.
+- **Change or difference between two rates:** Newcombe interval for the difference of two proportions. If it excludes 0, the label is "Real change"; otherwise "Within normal variation."
+- **Head-to-head preference (A vs B):** among runs that picked A or B, `A / (A + B)` with a Wilson range. When candidate sets vary (gateway shortlists), fit a Luce/Bradley-Terry model with the MM algorithm and report win probability `w_A / (w_A + w_B)`.
+- **pass^k (works every time):** per prompt with `n` tries and `c` successes, `C(c,k)/C(n,k)`, averaged over prompts. Show k = 3.
+- **Funnel:** Found (in shortlist or mentioned) → Chosen → Set up → Working, each as a share of runs.
+- Rule of thumb for planning: about 300–400 runs per model per category gives roughly ±5–6 points; 30 runs gives about ±18.
+
+## Feature specs
+
+### 1. Dashboard
+
+Port the mockup's layout and content. Keep its palette and fonts:
+
+- Fonts: Space Grotesk (headings), Inter (text)
+- Dark `#10141F`, panel `#1E2433`, light background `#F6F5F0`
+- Blue `#2F4BD9` (light blue on dark `#7B93FF`); orange `#C4621B` fills / `#A84F10` text / `#F2994A` on dark
+- Body text `#4A5160` on light, `#B8C0D0` on dark; card border `#DEDBD2`
+
+Sections from the mockup:
+- KPI tiles: pick, top-5, success and build, each with ± range and change vs last test
+- Leaderboard including "Built their own"
+- By-model table
+- Funnel
+- Top issue with evidence trail
+- Where picks come from: memory / web / docs / gateway
+- AI traffic panel
+- "What we tested" panel
+
+### 2. Matchups
+
+- The user picks product A (defaults to their own) and product B from the same category.
+- Side by side:
+  - pick rate, success rate, build rate, pass^3, median cost and tokens, each with ranges and a "Real difference / Within normal variation" label
+  - head-to-head preference
+  - breakdown by model
+  - each product's funnel
+  - top failure types
+- Three comparison types, shown as tabs when data exists:
+  - **Natural:** open prompts where either could be picked
+  - **Forced use:** told to use A vs told to use B. This is the fair quality comparison.
+  - **Gateway:** both in a shortlist
+- **AI summary:** call `lib/llm.ts` with only the stats JSON. Limit 120 words. It must mention when differences are not significant. Before display:
+  1. Extract every number from the output.
+  2. Check each against the stats JSON (rounding tolerance).
+  3. On any mismatch, fall back to a template summary.
+  Cache by hash of the stats JSON.
+- **"Your own product":** a form for an npm package, docs URL or MCP server URL. For now it shows "Queued for testing: coming soon" and stores the request. Later the pipeline picks it up.
+
+### 3. Suggestions
+
+**Signals**, weakest to strongest:
+
+1. **Static:** score MCP tool descriptions (and later docs, OpenAPI specs, presence of `llms.txt`) on a rubric:
+   - purpose
+   - when to use / not use
+   - limitations
+   - parameter meaning
+   - examples
+   - return value
+
+   Seed with the SAIL dataset's scores and `description_missing_points`.
+2. **Routing:** derived from `toolCalls`:
+   - each tool's share of calls
+   - never-called tools
+   - confusion pairs (tool X called, then the agent switches to Y for the same step)
+   - tools with high argument-error rates
+
+   Map each pattern to a fix:
+   - never-called → add "when to use"
+   - confusion pair → say how the two tools differ in both descriptions
+   - argument errors → clarify the parameter
+3. **Failure clusters:** group failed runs by `failureType`, with example traces and the doc URL the agent read.
+
+**Generation:**
+- `lib/llm.ts` drafts `proposedText` from the current text plus evidence.
+- Run the persuasion lint and reject or rewrite drafts that fail it.
+
+**Verification (pipeline, later):**
+- Retest the original against the patched version.
+- Set `status: "verified"` with `lift` only if success holds or improves and the range excludes 0.
+- Until then, demo suggestions are `draft` (or `verified` with `provenance: sample`, clearly badged).
+
+**Ranking:** failure frequency × expected lift ÷ effort.
+
+**Demo story (real, public data):** Supabase's MCP server.
+- In the August 2025 SAIL snapshot, `get_anon_key` scored 10/100.
+- Supabase has since replaced it with `get_publishable_keys`, which has a detailed description that mentions legacy keys "as many LLMs are pretrained on them." They are already tuning for agents by hand.
+- `get_project_url` still reads "Gets the API URL for a project."
+- The Suggestions page should show: "This vendor fixed one tool by hand. Here are the next ones, and Pickrate would retest them."
+- Re-pull the current descriptions from the repo before the demo, since they may have changed.
+
+## Free data sources
+
+| Source | Use | License / notes |
+|---|---|---|
+| Seeded sample generator (`scripts/gen-sample.ts`) | All run-level demo data for Example Auth Co. and anonymized competitors | `provenance: sample`. Generate individual runs with true underlying rates per vendor × model plus binomial noise, so ranges behave realistically. Fixed seed. |
+| SAIL "MCP Tool Descriptions Are Smelly" dataset, github.com/SAILResearch/mcp-tool-description-augmentation | `descriptionScores` for 856 tools / 103 servers incl. Supabase (29 tools), PayPal (28), GitHub (80); rewritten versions for 46 tools | Apache-2.0. Key file: `mcpuniverse/scripts/tool-quality-and-consolidation-all-tools.csv` (columns include `mcp_server_name`, `tool_name`, `description_quality_score`, `description_missing_points`). Captured Aug 2025. Scores are LLM-judged. |
+| Supabase MCP server, github.com/supabase-community/supabase-mcp | Current tool descriptions (`packages/mcp-server-supabase/src/tools/*.ts`) | Apache-2.0 |
+| automatelab/mcp-servers-tool-catalog (Hugging Face) | Broader pool: about 9,900 tool descriptions + input schemas from 359 servers, refreshed monthly | CC-BY. Not yet inspected; check rows before use. |
+| Official MCP Registry API, registry.modelcontextprotocol.io | Category landscape counts (server metadata only, no tool lists) | Public |
+| MCP-Atlas / LiveMCPBench / MCP-Bench public trajectories | Realistic tool-call patterns to seed `toolCalls` | Check each license |
+| Free model tiers (memory mode) | Small real runs: ask "add login to my Next.js app," parse imports → `pickedVendorId` | `provenance: measured`, `harness: api-memory`. Label as "memory mode, [model]," not as Claude Code/Codex results. Respect rate limits. |
+
+## The pipeline slot (later, not now)
+
+When there's budget:
+
+- **Runner:** a Python worker starts a clean sandbox (Docker, E2B or Modal) from a template app and runs a coding agent headless (`claude -p` for Claude Code, `codex exec` for Codex) on a prompt.
+- **Pick detection:** read the diff and `package.json` for new dependencies, mapped to vendor ids via `npmPackages`. Hand-written session/auth code counts as `built_own`. Use an LLM classifier only as a fallback.
+- **Success check:** build passes plus a Playwright script (for example, sign up and log in a test user). Prefer code checks over LLM judges, because judge variance is large (LiveMCPBench reruns ranged 57.9–76.8%).
+- **Logging:** log every MCP `tools/call` into `toolCalls`.
+- **Output:** JSONL of `runs` and `toolCalls` that pass the zod schemas, sent via `POST /api/ingest` or `scripts/ingest.ts`. Nothing in `app/` changes.
+- **Triggers:** vendor release, model launch, weekly.
+- **Budget guide:** agent runs about $0.30–2 each; memory-mode runs cost pennies.
+
+Leave visible hooks for this in the UI: a "Run test" button showing "Queued, coming soon," and provenance badges that switch to "Measured" automatically when real rows exist.
+
+## Build order
+
+1. [ ] Data contract (`lib/data/types.ts`) + JSON data source
+2. [ ] `scripts/gen-sample.ts` → `data/sample/` (auth category; vendors: Example Auth Co., Competitor A, B, C anonymized, `built_own`, `other`; models: 3–4; about 400 runs per model)
+3. [ ] `lib/stats` with unit tests (Wilson, Newcombe, head-to-head, pass^k)
+4. [ ] Dashboard pages ported from the mockup, reading through the data layer
+5. [ ] `scripts/import-sail.ts` + `scripts/import-supabase-mcp.ts` → `data/public/`
+6. [ ] Suggestions page (static + routing signals, persuasion lint, ranking)
+7. [ ] Matchups page + checked AI summary with template fallback
+8. [ ] Provenance badges everywhere; "Run test" placeholder
+9. [ ] Deploy to Vercel; rehearse with cached outputs and no live API calls needed
+
+## Open decisions
+
+- Named vs anonymized competitors in matchups (default: anonymized unless `measured`)
+- Which free model provider for summaries and memory-mode runs
+- Whether to add a second category (email-sending APIs: Resend, Postmark, SendGrid, Mailgun, SES, Nodemailer)
+- Demo date and whether any live interaction is shown
+
+## Research to cite in the product and pitch
+
+- Faghih et al., "Tool Preferences in Agentic LLMs Are Unreliable," EMNLP 2025, arXiv 2505.18135: description wording swings selection 7–17x.
+- Hasan et al., "MCP Tool Descriptions Are Smelly!," arXiv 2602.14878: 97% of 856 tools had a defect; fixes raised success by a median 5.85 points but regressed in about 17% of cases. Retesting is the reason Pickrate exists.
+- "From Docs to Descriptions: Smell-Aware Evaluation of MCP Server Descriptions," arXiv 2602.18914: better descriptions selected 72% vs 20% baseline among equivalent tools.
+- MCP-Atlas (Scale), arXiv 2602.00933: prompts don't name tools; 63% of failures happen after tools succeed.
+- MCPEvol-Bench, arXiv 2607.14642: 54.6% of tools changed or were removed; frontier models dropped about 14% on evolved servers.
+- "Benchmarking the Benchmarks," arXiv 2607.02577: 18.5% of tool-calling benchmark labels wrong; score invocation, completion and verification separately.
+- Zhu et al. (Daniel Kang's group, UIUC), "Establishing Best Practices in Building Rigorous Agentic Benchmarks," NeurIPS 2025: the Agentic Benchmark Checklist. Follow it.
+- GitBook docs-defect experiment (Oct 2026, vendor study): missing steps failed 12/12 at about 4.8x cost; wrong values in docs were never detected. "Agents believe your docs over your API."
+- "A Study of LLMs' Preferences for Libraries and Programming Languages," arXiv 2503.17181: models stick to established libraries (pandas 58%, Polars 0%).
