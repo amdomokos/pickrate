@@ -69,6 +69,7 @@ components/
                            RateWithRange, ChangeBadge, ProvenanceBadge, FunnelChart,
                            LeaderboardTable, MatchupPanel, SuggestionDetail, …)
 lib/
+  data/ids.ts              vendor id helpers (isFictional, isAllowedSampleVendor)
   data/types.ts            zod schemas + TS types (the data contract)
   data/source.ts           DataSource interface + getDataSource()
   data/json-source.ts      reads data/*.json (now)
@@ -83,9 +84,11 @@ scripts/
   gen-sample.ts            seeded sample-data generator
   import-sail.ts           imports the SAIL MCP description dataset
   import-supabase-mcp.ts   pulls current Supabase MCP tool descriptions
+  check-data.ts            data integrity check (npm run check:data)
+  validate-sample.ts       validates all rows against schemas
 docs/
   dashboard-mockup.html    content reference only (old design, static sample data)
-  dashboard-mockup.png
+  dashboard-mockup-image.png
 ```
 
 ## UI system (shadcn/ui)
@@ -137,22 +140,23 @@ Vendor id conventions:
 - **Fictional vendors start with `fic_`**, for example `fic_example_auth` (Example Auth Co.), `fic_competitor_a`, `fic_competitor_b`, `fic_competitor_c`. There is no separate fictional flag: code checks `id.startsWith("fic_")` via one helper, `isFictional(vendorId)`, in `lib/data/ids.ts`.
 - Real vendors use a plain slug: `clerk`, `supabase`, `auth0`.
 - Special ids: `built_own` (agent wrote its own) and `other`.
-- Rule: run rows with `provenance: "sample"` may only reference `fic_` vendors, `built_own` or `other`. Enforce this in the zod schema with a refinement, so sample numbers can never attach to a real company.
+- Rule: run rows with `provenance: "sample"` may only reference `fic_` vendors, `built_own` or `other` in **every vendor field** (`pickedVendorId`, `forcedVendorId`, every entry in `shortlist`). Enforced in the zod schema via `superRefine`, so sample numbers can never attach to a real company.
+- `lib/data/ids.ts` exports `isFictional(id)`, `isAllowedSampleVendor(id)` and `specialVendorIds`.
 
 **prompts:** `id, category, text, framework ("nextjs" | "express" | …), source ("handwritten" | "public")`
 
 **runs** (one row per agent attempt):
 ```
 id, createdAt, category, promptId,
-model            e.g. "claude-opus-5-5", "gpt-6.1-sol", "gemini-4-argon"
+model            e.g. "claude-sonnet-4", "gpt-4.1", "gemini-2.5-pro"
 harness          "claude-code" | "codex" | "api-memory" | "gateway-sim"
 mode             "memory" | "agent" | "forced"   (forced = told which vendor to use)
 forcedVendorId?  set when mode = "forced"
 shortlist?       vendor ids shown to the agent (gateway search, top 5)
 pickedVendorId   vendor id, "built_own" or "other"
 pickSource?      "memory" | "web" | "docs" | "gateway"
-setupOk          boolean
-working          boolean (verified by code: build passes + test script)
+setupOk          boolean | null   (null = not tested, e.g. memory-mode runs)
+working          boolean | null   (null = not tested; true only verified by code)
 failureType?     e.g. "dashboard_api_key", "outdated_docs", "missing_step", "wrong_param"
 tokensIn, tokensOut, costUsd, durationSec
 vendorVersion?, modelReleaseTag?
@@ -161,9 +165,17 @@ provenance       "sample" | "public" | "measured"
 datasetVersion   string
 ```
 
+Schema structure: `RunBaseSchema` (plain `z.object`) is exported for `.pick()`/`.extend()`. `RunSchema` adds a single `.superRefine()` that reports **all** issues via `ctx.addIssue()`. Consistency rules enforced:
+- `forcedVendorId` set iff `mode === "forced"`
+- Sample provenance: all vendor fields must be `fic_`, `built_own` or `other`
+- Memory-mode runs must have `setupOk = null` and `working = null`
+- `working` cannot be `true` when `setupOk` is `false`
+- When `shortlist` exists, `pickedVendorId` must be in it (unless `built_own` or `other`)
+- `failureType` may only be set when `working` is not `true`
+
 **toolCalls:** `runId, seq, server, tool, argsValid, ok, errorKind?, latencyMs?, provenance`
 
-**descriptionScores** (static MCP description quality): `server, tool, description, score (0–100), missingPoints[], source, sourceUrl, capturedAt, provenance`
+**descriptionScores** (static MCP description quality): `server, tool, description, score (0–100), missingPoints[], source, sourceUrl, capturedAt (datetime), provenance`
 
 **suggestions:**
 ```
@@ -171,13 +183,17 @@ id, vendorId,
 target        "mcp_tool_description" | "docs_page" | "readme" | "llms_txt" | "openapi"
 targetRef     tool name, URL or file path
 signal        "static" | "routing" | "failure_cluster"
-evidence      JSON (scores, counts, example traces, doc URLs)
+evidence      Record<string, unknown> (scores, counts, example traces, doc URLs)
 currentText?, proposedText
 status        "draft" | "testing" | "verified" | "rejected"
 lift?         { metric, before, after, delta, ciLow, ciHigh, nBefore, nAfter }
 effort        "small" | "medium" | "large"
 provenance
 ```
+
+Suggestion consistency rules (via `superRefine`):
+- `status: "verified"` requires `lift`
+- Sample provenance: `vendorId` must be `fic_`, `built_own` or `other`
 
 ### Data layer
 
@@ -191,7 +207,9 @@ interface DataSource {
   getSuggestions(vendorId: string): Promise<Suggestion[]>
 }
 ```
-`getDataSource()` picks the implementation from `DATA_SOURCE=json|postgres`. Pages call only this interface. **Never compute stats from pre-aggregated numbers.** Always aggregate from rows in `lib/stats`, so real runs flow through the same code later.
+`RunFilter` uses `pickedVendorId` (not `vendorId`) to be explicit about which vendor field it filters. Filter field types are derived from the schemas (e.g. `harness?: Run["harness"]`).
+
+`getDataSource()` picks the implementation from `DATA_SOURCE=json|postgres`. Pages call only this interface. **Never compute stats from pre-aggregated numbers.** Always aggregate from rows in `lib/stats`, so real runs flow through the same code later. `successRate()` counts only runs where `working !== null` (skips untested memory-mode runs).
 
 ## Stats (`lib/stats`)
 
@@ -309,9 +327,9 @@ Leave visible hooks for this in the UI: a "Run test" button showing "Queued, com
 
 ## Build order
 
-1. [ ] Data contract (`lib/data/types.ts`) + JSON data source
-2. [ ] `scripts/gen-sample.ts` → `data/sample/` (auth category; vendors: `fic_example_auth`, `fic_competitor_a`, `fic_competitor_b`, `fic_competitor_c`, `built_own`, `other`; models: 3–4; about 400 runs per model)
-3. [ ] `lib/stats` with unit tests (Wilson, Newcombe, head-to-head, pass^k)
+1. [x] Data contract (`lib/data/types.ts`) + JSON data source
+2. [x] `scripts/gen-sample.ts` → `data/sample/` (auth category; vendors: `fic_example_auth`, `fic_competitor_a`, `fic_competitor_b`, `fic_competitor_c`, `built_own`, `other`; models: 3–4; about 400 runs per model)
+3. [x] `lib/stats` with unit tests (Wilson, Newcombe, head-to-head, pass^k)
 4. [ ] shadcn setup: init, theme tokens in `globals.css`, app shell with sidebar, light/dark mode
 5. [ ] Dashboard pages built from shadcn components, reading through the data layer
 6. [ ] `scripts/import-sail.ts` + `scripts/import-supabase-mcp.ts` → `data/public/`
@@ -319,6 +337,13 @@ Leave visible hooks for this in the UI: a "Run test" button showing "Queued, com
 8. [ ] Matchups page + checked AI summary with template fallback
 9. [ ] Provenance badges everywhere; "Run test" placeholder
 10. [ ] Deploy to Vercel; rehearse with cached outputs and no live API calls needed
+
+## Definition of done (every build step)
+
+- `npm test` and `npm run check:data` pass before a step is marked done.
+- New logic gets tests in the same step: stats functions with known-answer cases, importers with a schema-validation test, suggestion lint rules with pass/fail examples.
+- After any data change (generator, importers), rerun check:data and confirm the generator is still deterministic.
+- Tick the step's box in "Build order" and update CLAUDE.md if the data contract changed.
 
 ## Open decisions
 

@@ -264,9 +264,11 @@ export function pickRate(runs: Run[], vendorId: string): RateWithRange {
 }
 
 export function successRate(runs: Run[], vendorId: string): RateWithRange {
-  const picked = runs.filter((r) => r.pickedVendorId === vendorId)
-  const working = picked.filter((r) => r.working)
-  return wilsonInterval(working.length, picked.length)
+  const tested = runs.filter(
+    (r) => r.pickedVendorId === vendorId && r.working !== null
+  )
+  const working = tested.filter((r) => r.working === true)
+  return wilsonInterval(working.length, tested.length)
 }
 
 export function buildRate(runs: Run[]): RateWithRange {

@@ -21,14 +21,22 @@ import type { DataSource } from "./source"
 const DATA_DIR = path.join(process.cwd(), "data")
 
 async function readJson<T>(filePath: string, schema: { parse: (d: unknown) => T }): Promise<T[]> {
+  let raw: string
   try {
-    const raw = await fs.readFile(filePath, "utf-8")
-    const arr = JSON.parse(raw)
-    return Array.isArray(arr) ? arr.map((item) => schema.parse(item)) : []
+    raw = await fs.readFile(filePath, "utf-8")
   } catch (e: any) {
     if (e.code === "ENOENT") return []
     throw e
   }
+  const arr = JSON.parse(raw)
+  if (!Array.isArray(arr)) return []
+  return arr.map((item, i) => {
+    try {
+      return schema.parse(item)
+    } catch (e: any) {
+      throw new Error(`${path.basename(filePath)} row ${i}: ${e.message}`)
+    }
+  })
 }
 
 function matchesFilter<T extends Record<string, any>>(

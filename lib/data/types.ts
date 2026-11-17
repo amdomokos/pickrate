@@ -1,12 +1,7 @@
 import { z } from "zod"
+import { isAllowedSampleVendor, specialVendorIds } from "./ids"
 
-// --- Vendor id helpers ---
-
-export function isFictional(vendorId: string): boolean {
-  return vendorId.startsWith("fic_")
-}
-
-const specialVendorIds = ["built_own", "other"] as const
+export { isFictional, isAllowedSampleVendor, specialVendorIds } from "./ids"
 
 // --- Schemas ---
 
@@ -30,48 +25,121 @@ export const PromptSchema = z.object({
 
 export const Provenance = z.enum(["sample", "public", "measured"])
 
-export const RunSchema = z
-  .object({
-    id: z.string(),
-    createdAt: z.string().datetime(),
-    category: z.string(),
-    promptId: z.string(),
-    model: z.string(),
-    harness: z.enum(["claude-code", "codex", "api-memory", "gateway-sim"]),
-    mode: z.enum(["memory", "agent", "forced"]),
-    forcedVendorId: z.string().optional(),
-    shortlist: z.array(z.string()).optional(),
-    pickedVendorId: z.string(),
-    pickSource: z.enum(["memory", "web", "docs", "gateway"]).optional(),
-    setupOk: z.boolean(),
-    working: z.boolean(),
-    failureType: z.string().optional(),
-    tokensIn: z.number().int().nonnegative(),
-    tokensOut: z.number().int().nonnegative(),
-    costUsd: z.number().nonnegative(),
-    durationSec: z.number().nonnegative(),
-    vendorVersion: z.string().optional(),
-    modelReleaseTag: z.string().optional(),
-    traceUrl: z.string().url().optional(),
-    provenance: Provenance,
-    datasetVersion: z.string(),
-  })
-  .refine(
-    (r) => {
-      if (r.provenance === "sample") {
-        return (
-          isFictional(r.pickedVendorId) ||
-          specialVendorIds.includes(r.pickedVendorId as any)
-        )
+export const RunBaseSchema = z.object({
+  id: z.string(),
+  createdAt: z.string().datetime(),
+  category: z.string(),
+  promptId: z.string(),
+  model: z.string(),
+  harness: z.enum(["claude-code", "codex", "api-memory", "gateway-sim"]),
+  mode: z.enum(["memory", "agent", "forced"]),
+  forcedVendorId: z.string().optional(),
+  shortlist: z.array(z.string()).optional(),
+  pickedVendorId: z.string(),
+  pickSource: z.enum(["memory", "web", "docs", "gateway"]).optional(),
+  setupOk: z.boolean().nullable(),
+  working: z.boolean().nullable(),
+  failureType: z.string().optional(),
+  tokensIn: z.number().int().nonnegative(),
+  tokensOut: z.number().int().nonnegative(),
+  costUsd: z.number().nonnegative(),
+  durationSec: z.number().nonnegative(),
+  vendorVersion: z.string().optional(),
+  modelReleaseTag: z.string().optional(),
+  traceUrl: z.string().url().optional(),
+  provenance: Provenance,
+  datasetVersion: z.string(),
+})
+
+export const RunSchema = RunBaseSchema.superRefine((r, ctx) => {
+  // forcedVendorId iff mode is forced
+  if ((r.mode === "forced") !== !!r.forcedVendorId) {
+    ctx.addIssue({
+      code: "custom",
+      message: "forcedVendorId must be set iff mode is forced",
+      path: ["forcedVendorId"],
+    })
+  }
+
+  // Sample provenance: all vendor references must be fictional or special
+  if (r.provenance === "sample") {
+    if (!isAllowedSampleVendor(r.pickedVendorId)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Sample runs may only reference fictional vendors, built_own, or other in pickedVendorId",
+        path: ["pickedVendorId"],
+      })
+    }
+    if (r.forcedVendorId && !isAllowedSampleVendor(r.forcedVendorId)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Sample runs may only reference fictional vendors, built_own, or other in forcedVendorId",
+        path: ["forcedVendorId"],
+      })
+    }
+    if (r.shortlist) {
+      for (let i = 0; i < r.shortlist.length; i++) {
+        if (!isAllowedSampleVendor(r.shortlist[i])) {
+          ctx.addIssue({
+            code: "custom",
+            message: `Sample runs may only reference fictional vendors, built_own, or other in shortlist[${i}]`,
+            path: ["shortlist", i],
+          })
+        }
       }
-      return true
-    },
-    { message: "Sample runs may only reference fictional vendors, built_own, or other" }
-  )
-  .refine(
-    (r) => (r.mode === "forced") === !!r.forcedVendorId,
-    { message: "forcedVendorId must be set iff mode is forced" }
-  )
+    }
+  }
+
+  // Memory-mode runs must have null setupOk and working
+  if (r.mode === "memory") {
+    if (r.setupOk !== null) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Memory-mode runs must have setupOk = null (not tested)",
+        path: ["setupOk"],
+      })
+    }
+    if (r.working !== null) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Memory-mode runs must have working = null (not tested)",
+        path: ["working"],
+      })
+    }
+  }
+
+  // working cannot be true when setupOk is false
+  if (r.working === true && r.setupOk === false) {
+    ctx.addIssue({
+      code: "custom",
+      message: "working cannot be true when setupOk is false",
+      path: ["working"],
+    })
+  }
+
+  // When shortlist exists, pickedVendorId must be in it (unless built_own or other)
+  if (
+    r.shortlist &&
+    r.shortlist.length > 0 &&
+    !(specialVendorIds as readonly string[]).includes(r.pickedVendorId) &&
+    !r.shortlist.includes(r.pickedVendorId)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      message: "pickedVendorId must be in shortlist (unless built_own or other)",
+      path: ["pickedVendorId"],
+    })
+  }
+
+  // failureType may only be set when working is not true
+  if (r.failureType && r.working === true) {
+    ctx.addIssue({
+      code: "custom",
+      message: "failureType may only be set when working is not true",
+      path: ["failureType"],
+    })
+  }
+})
 
 export const ToolCallSchema = z.object({
   runId: z.string(),
@@ -93,7 +161,7 @@ export const DescriptionScoreSchema = z.object({
   missingPoints: z.array(z.string()),
   source: z.string(),
   sourceUrl: z.string().url().optional(),
-  capturedAt: z.string(),
+  capturedAt: z.string().datetime(),
   provenance: Provenance,
 })
 
@@ -108,7 +176,7 @@ export const LiftSchema = z.object({
   nAfter: z.number().int(),
 })
 
-export const SuggestionSchema = z.object({
+const SuggestionBaseSchema = z.object({
   id: z.string(),
   vendorId: z.string(),
   target: z.enum([
@@ -120,13 +188,33 @@ export const SuggestionSchema = z.object({
   ]),
   targetRef: z.string(),
   signal: z.enum(["static", "routing", "failure_cluster"]),
-  evidence: z.record(z.unknown()),
+  evidence: z.record(z.string(), z.unknown()),
   currentText: z.string().optional(),
   proposedText: z.string().optional(),
   status: z.enum(["draft", "testing", "verified", "rejected"]),
   lift: LiftSchema.optional(),
   effort: z.enum(["small", "medium", "large"]),
   provenance: Provenance,
+})
+
+export const SuggestionSchema = SuggestionBaseSchema.superRefine((s, ctx) => {
+  // Verified suggestions must have lift
+  if (s.status === "verified" && !s.lift) {
+    ctx.addIssue({
+      code: "custom",
+      message: "Verified suggestions must have lift data",
+      path: ["lift"],
+    })
+  }
+
+  // Sample suggestions must use fictional vendor ids
+  if (s.provenance === "sample" && !isAllowedSampleVendor(s.vendorId)) {
+    ctx.addIssue({
+      code: "custom",
+      message: "Sample suggestions may only reference fictional vendors, built_own, or other",
+      path: ["vendorId"],
+    })
+  }
 })
 
 // --- Inferred types ---
@@ -139,15 +227,15 @@ export type DescriptionScore = z.infer<typeof DescriptionScoreSchema>
 export type Suggestion = z.infer<typeof SuggestionSchema>
 export type Lift = z.infer<typeof LiftSchema>
 
-// --- Filter types for the data layer ---
+// --- Filter types (typed from schemas) ---
 
 export interface RunFilter {
   category?: string
-  vendorId?: string
+  pickedVendorId?: string
   model?: string
   mode?: Run["mode"]
-  harness?: string
-  provenance?: string
+  harness?: Run["harness"]
+  provenance?: z.infer<typeof Provenance>
   datasetVersion?: string
 }
 

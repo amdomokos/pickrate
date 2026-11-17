@@ -183,8 +183,8 @@ interface RunInput {
   shortlist?: string[]
   pickedVendorId: string
   pickSource?: "memory" | "web" | "docs" | "gateway"
-  setupOk: boolean
-  working: boolean
+  setupOk: boolean | null
+  working: boolean | null
   failureType?: string
   tokensIn: number
   tokensOut: number
@@ -231,11 +231,6 @@ for (const model of MODELS) {
       setupGivenPick: 0.6,
     }
 
-    const setupOk = rand() < vRates.setupGivenPick
-    const working = setupOk && rand() < vRates.successGivenPick
-    const failureType =
-      !working ? pick(failureTypes) : undefined
-
     const createdAt = new Date(
       baseDate.getTime() + (i + MODELS.indexOf(model) * RUNS_PER_MODEL) * 60000
     ).toISOString()
@@ -247,6 +242,12 @@ for (const model of MODELS) {
         : "forced" as const
 
     const isForced = mode === "forced"
+    const isMemory = mode === "memory"
+
+    // Memory-mode runs are not tested
+    const setupOk: boolean | null = isMemory ? null : rand() < vRates.setupGivenPick
+    const working: boolean | null = isMemory ? null : (setupOk === true && rand() < vRates.successGivenPick)
+    const failureType = working === false ? pick(failureTypes) : undefined
     const prompt = pick(prompts)
     const harness = pick([...HARNESSES])
     const tokensIn = 2000 + Math.floor(rand() * 8000)
@@ -279,11 +280,19 @@ for (const model of MODELS) {
       run.forcedVendorId = pickedVendorId
     }
 
-    // Gateway shortlist for ~30% of runs
+    // Gateway shortlist for ~30% of agent runs
     if (mode === "agent" && rand() < 0.3) {
       const shortlist = ["fic_example_auth", "fic_competitor_a", "fic_competitor_b"]
       if (rand() < 0.5) shortlist.push("fic_competitor_c")
       if (rand() < 0.3) shortlist.push("built_own")
+      // Ensure pickedVendorId is in shortlist (unless built_own/other)
+      if (
+        pickedVendorId !== "built_own" &&
+        pickedVendorId !== "other" &&
+        !shortlist.includes(pickedVendorId)
+      ) {
+        shortlist.push(pickedVendorId)
+      }
       run.shortlist = shortlist
     }
 
