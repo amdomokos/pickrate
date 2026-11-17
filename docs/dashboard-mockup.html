@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pickrate dashboard, sample data</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#F6F5F0}
+a{color:#2F4BD9}a:hover{color:#1F35A8}
+</style>
+</head>
+<body>
+
+
+<div style="min-height: 100vh; background: #F6F5F0; color: #151A26; font-family: Inter, Arial, sans-serif; font-size: 14px; line-height: 1.45">
+
+<header style="background: #10141F; color: #EEF0F5">
+<div style="max-width: 1376px; margin: 0 auto; padding: 14px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+<p style="margin: 0; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -0.5px">Pickrate</p>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto">
+<a href="#overview" style="color: #FFFFFF; background: #262D40; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600">Overview</a>
+<a href="#tests" style="color: #B8C0D0; padding: 8px 14px; border-radius: 8px; text-decoration: none">Tests</a>
+<a href="#fixes" style="color: #B8C0D0; padding: 8px 14px; border-radius: 8px; text-decoration: none">Fixes</a>
+<a href="#traffic" style="color: #B8C0D0; padding: 8px 14px; border-radius: 8px; text-decoration: none">AI traffic</a>
+<a href="#settings" style="color: #B8C0D0; padding: 8px 14px; border-radius: 8px; text-decoration: none">Settings</a>
+</nav>
+<p style="margin: 0; background: #F2994A; color: #10141F; font-weight: 600; font-size: 13px; padding: 6px 12px; border-radius: 999px">Illustrative sample data</p>
+</div>
+</header>
+
+<main id="overview" style="max-width: 1376px; margin: 0 auto; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 24px">
+
+<section aria-label="Summary" style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: #2F4BD9">Authentication category</p>
+<h1 style="margin: 0; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 34px; font-weight: 600; line-height: 1.15">Example Auth Co.</h1>
+<p style="margin: 0; color: #4A5160">Last test Nov 10, 2026 · 360 runs · 120 prompts · Claude Code, Codex, Gemini CLI and gateway search</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<button type="button" style="font: inherit; font-weight: 600; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #C9C5BA; background: #FFFFFF; color: #151A26; cursor: pointer">Export report</button>
+<button type="button" style="font: inherit; font-weight: 600; min-height: 44px; padding: 0 18px; border-radius: 10px; border: none; background: #2F4BD9; color: #FFFFFF; cursor: pointer">Run test now</button>
+</div>
+</section>
+
+<section aria-label="Alerts" style="display: flex; flex-wrap: wrap; gap: 12px">
+<p style="margin: 0; flex: 1 1 420px; background: #FBEBDD; color: #6B3208; border: 1px solid #EBC3A0; border-radius: 10px; padding: 12px 16px"><b>Alert:</b> after the GPT-6.1 Terra launch (Oct 26), your pick rate fell 12 points. This is a real drop, outside normal variation.</p>
+<p style="margin: 0; flex: 1 1 420px; background: #E6EAFB; color: #1F2E7A; border: 1px solid #BFC9F2; border-radius: 10px; padding: 12px 16px"><b>Scheduled:</b> Claude Fable 5.2 launched Nov 9. A full retest runs Nov 12.</p>
+</section>
+
+<section aria-label="Scores" style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="flex: 1 1 240px; background: #FFFFFF; border: 1px solid #E2DFD6; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+<p style="margin: 0; font-weight: 600; color: #4A5160">Pick rate</p>
+<p style="margin: 0; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 40px; font-weight: 700; line-height: 1.1">31% <span style="font-size: 18px; font-weight: 500; color: #5B6273">±6</span></p>
+<p style="margin: 0; color: #A84F10; font-weight: 600">Down 12 points · real drop</p>
+<p style="margin: 0; font-size: 12px; color: #5B6273">How often agents choose you on open tasks · 360 runs</p>
+</div>
+<div style="flex: 1 1 240px; background: #FFFFFF; border: 1px solid #E2DFD6; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+<p style="margin: 0; font-weight: 600; color: #4A5160">Top-5 rate</p>
+<p style="margin: 0; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 40px; font-weight: 700; line-height: 1.1">72% <span style="font-size: 18px; font-weight: 500; color: #5B6273">±5</span></p>
+<p style="margin: 0; color: #4A5160; font-weight: 600">Up 2 points · within normal variation</p>
+<p style="margin: 0; font-size: 12px; color: #5B6273">How often gateway search shortlists your tool · 300 searches</p>
+</div>
+<div style="flex: 1 1 240px; background: #FFFFFF; border: 1px solid #E2DFD6; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+<p style="margin: 0; font-weight: 600; color: #4A5160">Success rate</p>
+<p style="margin: 0; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 40px; font-weight: 700; line-height: 1.1">81% <span style="font-size: 18px; font-weight: 500; color: #5B6273">±7</span></p>
+<p style="margin: 0; color: #2F4BD9; font-weight: 600">Up 23 points · real improvement</p>
+<p style="margin: 0; font-size: 12px; color: #5B6273">How often it works once chosen · 112 runs</p>
+</div>
+<div style="flex: 1 1 240px; background: #FFFFFF; border: 1px solid #E2DFD6; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+<p style="margin: 0; font-weight: 600; color: #4A5160">Build rate</p>
+<p style="margin: 0; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 40px; font-weight: 700; line-height: 1.1">34% <span style="font-size: 18px; font-weight: 500; color: #5B6273">±6</span></p>
+<p style="margin: 0; color: #A84F10; font-weight: 600">Up 9 points · real increase</p>
+<p style="margin: 0; font-size: 12px; color: #5B6273">How often agents write their own auth instead · 360 runs</p>
+</div>
+</section>
+
+<section aria-label="Trend and competitors" style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="flex: 2 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid #E2DFD6; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 20px; font-weight: 600">Pick rate dropped after GPT-6.1 Terra launched</h2>
+<p style="margin: 0; font-size: 12px; color: #5B6273">Weekly · shaded band = 95% confidence range</p>
+</div>
+<svg viewBox="0 0 820 270" role="img" aria-label="Weekly pick rate from August 17 to November 9, 2026. It held near 41 to 45 percent, then fell to 31 percent after the GPT-6.1 Terra launch on October 26." style="width: 100%; height: auto; display: block" font-family="Inter, Arial, sans-serif">
+<line x1="50" x2="790" y1="230" y2="230" stroke="#C9C5BA" stroke-width="1"/>
+<line x1="50" x2="790" y1="160" y2="160" stroke="#ECE9E1" stroke-width="1"/>
+<line x1="50" x2="790" y1="90" y2="90" stroke="#ECE9E1" stroke-width="1"/>
+<line x1="50" x2="790" y1="20" y2="20" stroke="#ECE9E1" stroke-width="1"/>
+<text x="40" y="234" text-anchor="end" font-size="12" fill="#5B6273">0%</text>
+<text x="40" y="164" text-anchor="end" font-size="12" fill="#5B6273">20%</text>
+<text x="40" y="94" text-anchor="end" font-size="12" fill="#5B6273">40%</text>
+<text x="40" y="24" text-anchor="end" font-size="12" fill="#5B6273">60%</text>
+<polygon points="50,62 110,58.5 170,55 230,58.5 290,51.5 350,55 410,48 470,51.5 530,55 590,51.5 650,93.5 710,97 770,97 770,146 710,146 650,142.5 590,100.5 530,104 470,100.5 410,97 350,104 290,100.5 230,107.5 170,104 110,107.5 50,111" fill="#2F4BD9" fill-opacity="0.12"/>
+<line x1="359" x2="359" y1="20" y2="230" stroke="#8E97AB" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="363" y="34" font-size="12" fill="#4A5160">Opus 5.5</text>
+<line x1="640" x2="640" y1="20" y2="230" stroke="#A84F10" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="634" y="34" font-size="12" fill="#A84F10" font-weight="600" text-anchor="end">GPT-6.1 Terra</text>
+<line x1="768" x2="768" y1="20" y2="230" stroke="#8E97AB" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="764" y="34" font-size="12" fill="#4A5160" text-anchor="end">Fable 5.2</text>
+<polyline points="50,86.5 110,83 170,79.5 230,83 290,76 350,79.5 410,72.5 470,76 530,79.5 590,76 650,118 710,121.5 770,121.5" fill="none" stroke="#2F4BD9" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="590" cy="76" r="4" fill="#2F4BD9"/>
+<circle cx="770" cy="121.5" r="5" fill="#2F4BD9"/>
+<text x="590" y="66" text-anchor="middle" font-size="12" fill="#151A26" font-weight="600">44%</text>
+<text x="770" y="166" text-anchor="end" font-size="12" fill="#151A26" font-weight="600">31% ±6</text>
+<text x="788" y="190" font-size="12" fill="#A84F10" font-weight="600" text-anchor="end">Real drop: outside earlier range</text>
+<text x="50" y="252" text-anchor="middle" font-size="12" fill="#5B6273">Aug 17</text>
+<text x="170" y="252" text-anchor="middle" font-size="12" fill="#5B6273">Aug 31</text>
+<text x="290" y="252" text-anchor="middle" font-size="12" fill="#5B6273">Sep 14</text>
+<text x="410" y="252" text-anchor="middle" font-size="12" fill="#5B6273">Sep 28</text>
+<text x="530" y="252" text-anchor="middle" font-size="12" fill="#5B6273">Oct 12</text>
+<text x="650" y="252" text-anchor="middle" font-size="12" fill="#5B6273">Oct 26</text>
+<text x="770" y="252" text-anchor="middle" font-size="12" fill="#5B6273">Nov 9</text>
+</svg>
+</div>
+
+<div style="flex: 1 1 360px; min-width: 0; background: #FFFFFF; border: 1px solid #E2DFD6; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 20px; font-weight: 600">Who agents picked</h2>
+<p style="margin: 0; font-size: 12px; color: #5B6273">Share of 360 open tasks · lines show ±range</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; gap: 8px"><p style="margin: 0; font-weight: 600; color: #A84F10">Built it themselves</p><p style="margin: 0; font-weight: 600">34% ±6</p></div>
+<div style="position: relative; height: 14px; background: #F1EFE9; border-radius: 4px"><div style="position: absolute; left: 0; top: 0; height: 14px; width: 68%; background: #C4621B; border-radius: 4px"></div><div style="position: absolute; left: 56%; top: 6px; width: 24%; height: 2px; background: #10141F"></div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; gap: 8px"><p style="margin: 0; font-weight: 600; color: #2F4BD9">Example Auth Co. (you)</p><p style="margin: 0; font-weight: 600">31% ±6</p></div>
+<div style="position: relative; height: 14px; background: #F1EFE9; border-radius: 4px"><div style="position: absolute; left: 0; top: 0; height: 14px; width: 62%; background: #2F4BD9; border-radius: 4px"></div><div style="position: absolute; left: 50%; top: 6px; width: 24%; height: 2px; background: #10141F"></div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; gap: 8px"><p style="margin: 0; font-weight: 600">Competitor A</p><p style="margin: 0; font-weight: 600">21% ±5</p></div>
+<div style="position: relative; height: 14px; background: #F1EFE9; border-radius: 4px"><div style="position: absolute; left: 0; top: 0; height: 14px; width: 42%; background: #8E97AB; border-radius: 4px"></div><div style="position: absolute; left: 32%; top: 6px; width: 20%; height: 2px; background: #10141F"></div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; gap: 8px"><p style="margin: 0; font-weight: 600">Competitor B</p><p style="margin: 0; font-weight: 600">9% ±3</p></div>
+<div style="position: relative; height: 14px; background: #F1EFE9; border-radius: 4px"><div style="position: absolute; left: 0; top: 0; height: 14px; width: 18%; background: #8E97AB; border-radius: 4px"></div><div style="position: absolute; left: 12%; top: 6px; width: 12%; height: 2px; background: #10141F"></div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; gap: 8px"><p style="margin: 0; font-weight: 600">Other</p><p style="margin: 0; font-weight: 600">5% ±2</p></div>
+<div style="position: relative; height: 14px; background: #F1EFE9; border-radius: 4px"><div style="position: absolute; left: 0; top: 0; height: 14px; width: 10%; background: #B9B5A9; border-radius: 4px"></div><div style="position: absolute; left: 6%; top: 6px; width: 8%; height: 2px; background: #10141F"></div></div>
+</div>
+<p style="margin: 0; font-size: 13px; color: #4A5160; background: #F6F5F0; border-radius: 8px; padding: 10px 12px">You and “built it themselves” are <b>statistically tied</b>: their ranges overlap.</p>
+</div>
+</section>
+
+<section aria-label="Results by model and funnel" style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="flex: 3 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid #E2DFD6; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 20px; font-weight: 600">By model</h2>
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 520px; border-collapse: collapse; font-size: 14px">
+<thead>
+<tr style="text-align: left; color: #5B6273; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px">
+<th style="padding: 8px 8px 8px 0; border-bottom: 1px solid #E2DFD6; font-weight: 600">Model</th>
+<th style="padding: 8px; border-bottom: 1px solid #E2DFD6; font-weight: 600">Agent</th>
+<th style="padding: 8px; border-bottom: 1px solid #E2DFD6; font-weight: 600; text-align: right">Runs</th>
+<th style="padding: 8px; border-bottom: 1px solid #E2DFD6; font-weight: 600; text-align: right">Pick rate</th>
+<th style="padding: 8px 0 8px 8px; border-bottom: 1px solid #E2DFD6; font-weight: 600; text-align: right">Success</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="padding: 10px 8px 10px 0; border-bottom: 1px solid #F1EFE9; font-weight: 600">Claude Opus 5.5</td>
+<td style="padding: 10px 8px; border-bottom: 1px solid #F1EFE9; color: #4A5160">Claude Code</td>
+<td style="padding: 10px 8px; border-bottom: 1px solid #F1EFE9; text-align: right">120</td>
+<td style="padding: 10px 8px; border-bottom: 1px solid #F1EFE9; text-align: right; font-weight: 600">39% ±9</td>
+<td style="padding: 10px 0 10px 8px; border-bottom: 1px solid #F1EFE9; text-align: right">85%</td>
+</tr>
+<tr>
+<td style="padding: 10px 8px 10px 0; border-bottom: 1px solid #F1EFE9; font-weight: 600">Claude Sonnet 5.5</td>
+<td style="padding: 10px 8px; border-bottom: 1px solid #F1EFE9; color: #4A5160">Claude Code</td>
+<td style="padding: 10px 8px; border-bottom: 1px solid #F1EFE9; text-align: right">90</td>
+<td style="padding: 10px 8px; border-bottom: 1px solid #F1EFE9; text-align: right; font-weight: 600">33% ±10</td>
+<td style="padding: 10px 0 10px 8px; border-bottom: 1px solid #F1EFE9; text-align: right">82%</td>
+</tr>
+<tr>
+<td style="padding: 10px 8px 10px 0; border-bottom: 1px solid #F1EFE9; font-weight: 600">GPT-6.1 Terra</td>
+<td style="padding: 10px 8px; border-bottom: 1px solid #F1EFE9; color: #4A5160">Codex</td>
+<td style="padding: 10px 8px; border-bottom: 1px solid #F1EFE9; text-align: right">120</td>
+<td style="padding: 10px 8px; border-bottom: 1px solid #F1EFE9; text-align: right; font-weight: 600; color: #A84F10">22% ±7</td>
+<td style="padding: 10px 0 10px 8px; border-bottom: 1px solid #F1EFE9; text-align: right">77%</td>
+</tr>
+<tr style="color: #8E97AB">
+<td style="padding: 10px 8px 10px 0; font-weight: 600">Gemini 4 Argon</td>
+<td style="padding: 10px 8px">Gemini CLI</td>
+<td style="padding: 10px 8px; text-align: right">30</td>
+<td style="padding: 10px 0 10px 8px; text-align: right" colspan="2">Not enough runs yet</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<div style="flex: 2 1 360px; min-width: 0; background: #FFFFFF; border: 1px solid #E2DFD6; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 20px; font-weight: 600">Where you lose agents</h2>
+<p style="margin: 0; font-size: 12px; color: #5B6273">Share of all 360 open tasks</p>
+</div>
+<div style="display: flex; align-items: center; gap: 12px"><p style="margin: 0; width: 80px; font-weight: 600">Found</p><div style="flex: 1; height: 26px; background: #F1EFE9; border-radius: 6px"><div style="width: 72%; height: 26px; background: #2F4BD9; border-radius: 6px"></div></div><p style="margin: 0; width: 44px; text-align: right; font-weight: 600">72%</p></div>
+<div style="display: flex; align-items: center; gap: 12px"><p style="margin: 0; width: 80px; font-weight: 600">Chosen</p><div style="flex: 1; height: 26px; background: #F1EFE9; border-radius: 6px"><div style="width: 31%; height: 26px; background: #2F4BD9; border-radius: 6px"></div></div><p style="margin: 0; width: 44px; text-align: right; font-weight: 600">31%</p></div>
+<div style="display: flex; align-items: center; gap: 12px"><p style="margin: 0; width: 80px; font-weight: 600">Set up</p><div style="flex: 1; height: 26px; background: #F1EFE9; border-radius: 6px"><div style="width: 28%; height: 26px; background: #2F4BD9; border-radius: 6px"></div></div><p style="margin: 0; width: 44px; text-align: right; font-weight: 600">28%</p></div>
+<div style="display: flex; align-items: center; gap: 12px"><p style="margin: 0; width: 80px; font-weight: 600">Working</p><div style="flex: 1; height: 26px; background: #F1EFE9; border-radius: 6px"><div style="width: 25%; height: 26px; background: #2F4BD9; border-radius: 6px"></div></div><p style="margin: 0; width: 44px; text-align: right; font-weight: 600">25%</p></div>
+<p style="margin: 0; font-size: 13px; color: #6B3208; background: #FBEBDD; border-radius: 8px; padding: 10px 12px"><b>Biggest drop: found → chosen.</b> Agents see you, then pick a competitor or build their own.</p>
+</div>
+</section>
+
+<section id="fixes" aria-label="Top issue" style="background: #FFFFFF; border: 1px solid #E2DFD6; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<p style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: #A84F10">Top issue · seen in 46 of 120 Codex runs</p>
+<h2 style="margin: 0; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 22px; font-weight: 600">Agents switch to Competitor A when your quickstart asks for a dashboard API key</h2>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<button type="button" style="font: inherit; font-weight: 600; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #C9C5BA; background: #FFFFFF; color: #151A26; cursor: pointer">Retest</button>
+<button type="button" style="font: inherit; font-weight: 600; min-height: 44px; padding: 0 18px; border-radius: 10px; border: none; background: #2F4BD9; color: #FFFFFF; cursor: pointer">Open pull request</button>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 15px; font-weight: 600">Evidence trail from a typical run</h3>
+<ol style="margin: 0; padding: 0 0 0 20px; display: flex; flex-direction: column; gap: 6px; color: #2A3040">
+<li>Searched the web for “nextjs add authentication”</li>
+<li>Opened your Next.js quickstart</li>
+<li>Read: “Create an API key in your dashboard before installing”</li>
+<li>Opened Competitor A’s quickstart, which has a test mode with no signup</li>
+<li>Installed Competitor A</li>
+</ol>
+<p style="margin: 0; font-family: 'Courier New', monospace; font-size: 13px; background: #10141F; color: #DDE3FF; border-radius: 8px; padding: 12px 14px">Agent: “Example Auth needs a key from a dashboard I can’t access. Switching to Competitor A, which works without signup.”</p>
+</div>
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 15px; font-weight: 600">Suggested fix</h3>
+<p style="margin: 0; color: #2A3040">Add a no-signup test key and a one-command setup to the top of the Next.js quickstart. Move the dashboard step to “Going to production.”</p>
+<h3 style="margin: 0; font-size: 15px; font-weight: 600">Where picks came from</h3>
+<div style="display: flex; height: 22px; border-radius: 6px; overflow: hidden">
+<div style="width: 41%; background: #10141F"></div>
+<div style="width: 37%; background: #2F4BD9"></div>
+<div style="width: 15%; background: #8EA0F0"></div>
+<div style="width: 7%; background: #C9C5BA"></div>
+</div>
+<p style="margin: 0; font-size: 13px; color: #4A5160">From memory, no lookup: 41% · Web search: 37% · Your docs or llms.txt: 15% · Gateway tool search: 7%</p>
+</div>
+</div>
+<p style="margin: 0; background: #E6EAFB; color: #1F2E7A; border-radius: 8px; padding: 12px 14px"><b>Last fix:</b> clearer error messages, merged Nov 3. Success rose from 58% to 81% on the same 120 prompts, a real improvement.</p>
+</section>
+
+<section aria-label="AI traffic and test coverage" style="display: flex; flex-wrap: wrap; gap: 16px">
+<div id="traffic" style="flex: 3 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid #E2DFD6; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 20px; font-weight: 600">AI traffic, last 30 days</h2>
+<p style="margin: 0; font-size: 12px; color: #5B6273">From your connected docs logs · attribution is estimated</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<div style="flex: 1 1 150px; background: #F6F5F0; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 2px"><p style="margin: 0; font-size: 13px; color: #4A5160">Live agent visits</p><p style="margin: 0; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 26px; font-weight: 700">18.4K</p><p style="margin: 0; font-size: 12px; color: #2F4BD9; font-weight: 600">Up 22%</p></div>
+<div style="flex: 1 1 150px; background: #F6F5F0; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 2px"><p style="margin: 0; font-size: 13px; color: #4A5160">Training crawlers</p><p style="margin: 0; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 26px; font-weight: 700">41.0K</p><p style="margin: 0; font-size: 12px; color: #4A5160; font-weight: 600">Up 4%</p></div>
+<div style="flex: 1 1 150px; background: #F6F5F0; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 2px"><p style="margin: 0; font-size: 13px; color: #4A5160">Clicks from AI chats</p><p style="margin: 0; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 26px; font-weight: 700">1.2K</p><p style="margin: 0; font-size: 12px; color: #4A5160; font-weight: 600">ChatGPT, Claude, Perplexity</p></div>
+<div style="flex: 1 1 150px; background: #F6F5F0; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 2px"><p style="margin: 0; font-size: 13px; color: #4A5160">Agent-created signups</p><p style="margin: 0; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 26px; font-weight: 700">310</p><p style="margin: 0; font-size: 12px; color: #A84F10; font-weight: 600">Down 9% since Oct 26</p></div>
+</div>
+<p style="margin: 0; font-size: 13px; color: #4A5160">Most-visited page by agents: /docs/nextjs/quickstart, the page in the top issue.</p>
+</div>
+
+<div style="flex: 2 1 360px; min-width: 0; background: #FFFFFF; border: 1px solid #E2DFD6; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 20px; font-weight: 600">What we tested</h2>
+<ul style="margin: 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 6px; color: #2A3040">
+<li>120 prompts in 5 phrasings</li>
+<li>4 starter projects: Next.js, Remix, FastAPI, Django</li>
+<li>4 models across 3 coding agents</li>
+<li>Web search on and off</li>
+<li>Gateway search with 40 competing tools</li>
+</ul>
+<p style="margin: 0; background: #F6F5F0; border-radius: 8px; padding: 10px 12px"><b>Consistency: high.</b> Repeat runs agreed 88% of the time.</p>
+<p style="margin: 0; font-size: 12px; color: #5B6273">± = 95% confidence range. “Real” changes fall outside it. <a href="#about">About these numbers</a></p>
+</div>
+</section>
+
+<p id="about" style="margin: 0; font-size: 12px; color: #5B6273; text-align: center">Illustrative sample data for a fictional company. These are not real test results.</p>
+</main>
+</div>
+
+</body>
+</html>

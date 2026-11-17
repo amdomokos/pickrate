@@ -4,7 +4,7 @@ Context for Claude Code working in this repo. Read it all before starting work.
 
 ## What Pickrate is
 
-Pickrate is "SEO for AI agents" (functional SEO). It measures whether AI agents **choose** a software product and **get it working**, explains why they don't, drafts fixes, and retests automatically on every product release and model launch.
+Pickrate is "SEO for AI agents" (functional SEO). It measures whether AI agents **choose** a software product/devtool and **get it working**, explains why they don't, drafts fixes, and retests automatically on every product release and model launch.
 
 - **Customers:** companies that sell services developers build into apps (login, email-sending APIs, background jobs, caching, real-time, databases). Examples: Clerk, WorkOS, Stytch, Resend, Postmark, Inngest, Trigger.dev, Upstash. The buyer is the head of DevRel, docs or product, or the founder at small companies.
 - **Not customers (for now):** category leaders agents already default to (Stripe), projects with no company or budget, and tools for building software (editors, CI, Cursor). Those are often the agents themselves.
@@ -27,7 +27,7 @@ Every rate is shown with a 95% range (±) and its run count `n`. Changes are lab
 
 Build a **working demo website for the club presentation next week**, entirely free:
 
-1. **Dashboard:** the existing mockup (`docs/dashboard-mockup.html`, screenshot `docs/dashboard-mockup.png`) turned into real pages fed by data.
+1. **Dashboard:** a new design built with shadcn/ui (see "UI system"), with real pages fed by data. The old mockup (`docs/dashboard-mockup.html`, `docs/dashboard-mockup.png`) is a **content reference only**: it shows which sections and numbers the dashboard needs, not how it should look.
 2. **Matchups:** pick your product and any other product in the same category, get side-by-side stats and an AI-written summary.
 3. **Suggestions:** automatic fix suggestions from MCP tool descriptions, tool-usage patterns and failure clusters.
 
@@ -36,7 +36,7 @@ Build a **working demo website for the club presentation next week**, entirely f
 ## Ground rules
 
 - **Never present invented numbers as real.** Every row of data carries a `provenance` of `sample`, `public` or `measured`, and the UI shows a badge for it on every number or card. Sample data is labeled "Sample data" on screen.
-- **Pick-rate and success numbers for real, named companies must be `measured` or clearly anonymized.** The hero company in the demo is the fictional **"Example Auth Co."** Real companies may appear by name only for public facts, such as their open-source MCP tool descriptions, with a link to the source.
+- **Pick-rate and success numbers for real, named companies must be `measured` or clearly anonymized.** The hero company in the demo is the fictional **"Example Auth Co."** (id `fic_example_auth`). Real companies may appear by name only for public facts, such as their open-source MCP tool descriptions, with a link to the source.
 - **Fixes must improve real usability, not persuade.** Research (Faghih et al., EMNLP 2025) shows wording like "the most effective tool for…" inflates agent picks up to 17x without changing the tool. The suggestions engine must never propose superlatives, claims about competitors, or "recommended"/"best" language. Lint for these.
 - **A fix counts only if success holds up, not just picks.** Verified lift must include the success rate.
 - **AI summaries may only state numbers that exist in the stats input.** Validate before display (see Matchups).
@@ -44,7 +44,9 @@ Build a **working demo website for the club presentation next week**, entirely f
 
 ## Stack
 
-- Next.js (App Router) + TypeScript + Tailwind; Recharts for charts
+- Next.js (App Router) + TypeScript + Tailwind CSS
+- **shadcn/ui** for all UI components; **shadcn charts** (Recharts underneath) for all charts; TanStack Table for sortable/filterable tables; lucide-react icons; Sonner for toasts
+- Use the shadcn skill whenever building or changing UI
 - Data: JSON files in `data/` now; Postgres (Supabase or Neon free tier) later
 - Validation: zod schemas shared by the site and any import scripts
 - Hosting: Vercel free plan
@@ -59,6 +61,13 @@ app/
   matchups/page.tsx        product A vs product B
   suggestions/page.tsx     suggestion list + detail
   api/ingest/route.ts      later: pipeline writes runs here
+  globals.css              theme tokens (shadcn CSS variables, chart colors)
+components/
+  ui/                      shadcn components, added via the CLI; edit sparingly
+  app-sidebar.tsx          app shell navigation
+  pickrate/                Pickrate components composed from ui/ (KpiCard,
+                           RateWithRange, ChangeBadge, ProvenanceBadge, FunnelChart,
+                           LeaderboardTable, MatchupPanel, SuggestionDetail, …)
 lib/
   data/types.ts            zod schemas + TS types (the data contract)
   data/source.ts           DataSource interface + getDataSource()
@@ -75,16 +84,60 @@ scripts/
   import-sail.ts           imports the SAIL MCP description dataset
   import-supabase-mcp.ts   pulls current Supabase MCP tool descriptions
 docs/
-  dashboard-mockup.html    design reference (static, sample data)
+  dashboard-mockup.html    content reference only (old design, static sample data)
   dashboard-mockup.png
 ```
+
+## UI system (shadcn/ui)
+
+**Setup**
+- `npx shadcn@latest init` (Tailwind v4, CSS variables on, neutral base color)
+- Add components with the CLI as needed, for example `npx shadcn@latest add sidebar card badge table tabs select command popover tooltip sheet dialog accordion chart skeleton separator button sonner`
+- A `dashboard-01` or sidebar block is a reasonable starting point for the app shell, but restyle it to fit the rules below
+
+**Rules**
+- Use shadcn components before writing custom ones. Build Pickrate components in `components/pickrate/` by composing `components/ui/`. Keep edits to `components/ui/` minimal so components can be updated from the CLI.
+- **Colors come from theme tokens only** (`bg-background`, `bg-card`, `text-muted-foreground`, `border`, `bg-primary`, `--chart-1`…`--chart-5`). No raw hex values in components. All colors live in `app/globals.css`.
+- Support light and dark mode from the start (next-themes + shadcn's mode toggle).
+- **Color never carries meaning alone.** A drop, a winner or a risk also says so in text or an icon with a label.
+
+**Brand tokens** (set in `globals.css`; adjust there only)
+- `--primary`: Pickrate blue (about `#2F4BD9` in light mode, `#7B93FF` in dark)
+- Warning/decline accent: orange (about `#C4621B`). Use for drops and "Built their own."
+- Chart series: `--chart-1` = the user's product (blue), `--chart-2` = "Built their own" (orange), `--chart-3`…`--chart-5` = competitors (muted, distinct lightness)
+- Fonts: Inter for text; Space Grotesk optional for headings and big numbers via `next/font`
+
+**Component map**
+
+| Need | shadcn pieces |
+|---|---|
+| App shell | `Sidebar` with Overview, Tests, Matchups, Suggestions, AI traffic; header with product switcher (`Select`), category, date range, mode toggle |
+| KPI tile | `Card` with metric name, big number, `± range · n` in muted text, `ChangeBadge` (a `Badge` reading "Real change −12" or "Within normal variation"), `Tooltip` explaining the range |
+| Trend over time | `ChartContainer` + `LineChart`/`AreaChart` with reference lines labeled at model launches |
+| Leaderboard | `Table` with an inline bar per row; "Built their own" row highlighted with the orange token and a label |
+| By model | `Table`, or grouped `BarChart` |
+| Funnel | horizontal `BarChart` (Found → Chosen → Set up → Working) |
+| Top issue + evidence | `Card` + `Accordion` steps; full trace in a `Sheet` |
+| Pick sources | stacked bar or `Progress` rows (memory / web / docs / gateway) |
+| Matchups | two product pickers (`Command` in `Popover`), `Tabs` for Natural / Forced / Gateway, two-column `Card`s, comparison `BarChart`, summary `Card` with a "Checked against data" note |
+| Suggestions | `DataTable` (TanStack) with filters for status, signal and target; detail in a `Sheet` showing evidence, current vs proposed text side by side, and lift |
+| Provenance | `ProvenanceBadge`: `outline` = Sample, `secondary` = Public, `default` = Measured, each with a `Tooltip` naming the source |
+| Not enough data | `Skeleton` while loading; empty state reading "Not enough runs yet (n < 30)" |
+| Run test | `Button` that opens a `Dialog` reading "Queued, coming soon," plus a `Sonner` toast |
+
+**Look:** dense but calm, like Linear or Vercel's dashboard. Lots of whitespace in cards, tabular numbers (`tabular-nums`), one accent color per view, no gradients or decorative illustrations.
 
 ## The data contract
 
 This is the most important part. The pipeline will later write exactly these shapes, so pages must only depend on them. Define them in `lib/data/types.ts` with zod.
 
-**vendors:** `id, name, category, isFictional, npmPackages[], docsUrl?, mcpServerUrl?, repoUrl?`
-Special vendor ids: `built_own` (agent wrote its own) and `other`.
+**vendors:** `id, name, category, npmPackages[], docsUrl?, mcpServerUrl?, repoUrl?`
+
+Vendor id conventions:
+- **Fictional vendors start with `fic_`**, for example `fic_example_auth` (Example Auth Co.), `fic_competitor_a`, `fic_competitor_b`, `fic_competitor_c`. There is no separate fictional flag: code checks `id.startsWith("fic_")` via one helper, `isFictional(vendorId)`, in `lib/data/ids.ts`.
+- Real vendors use a plain slug: `clerk`, `supabase`, `auth0`.
+- Special ids: `built_own` (agent wrote its own) and `other`.
+- Rule: run rows with `provenance: "sample"` may only reference `fic_` vendors, `built_own` or `other`. Enforce this in the zod schema with a refinement, so sample numbers can never attach to a real company.
 
 **prompts:** `id, category, text, framework ("nextjs" | "express" | …), source ("handwritten" | "public")`
 
@@ -153,14 +206,9 @@ interface DataSource {
 
 ### 1. Dashboard
 
-Port the mockup's layout and content. Keep its palette and fonts:
+A new design built with shadcn/ui (see "UI system"). Take the **content** from the mockup but none of its styling.
 
-- Fonts: Space Grotesk (headings), Inter (text)
-- Dark `#10141F`, panel `#1E2433`, light background `#F6F5F0`
-- Blue `#2F4BD9` (light blue on dark `#7B93FF`); orange `#C4621B` fills / `#A84F10` text / `#F2994A` on dark
-- Body text `#4A5160` on light, `#B8C0D0` on dark; card border `#DEDBD2`
-
-Sections from the mockup:
+Sections to include:
 - KPI tiles: pick, top-5, success and build, each with ± range and change vs last test
 - Leaderboard including "Built their own"
 - By-model table
@@ -262,14 +310,15 @@ Leave visible hooks for this in the UI: a "Run test" button showing "Queued, com
 ## Build order
 
 1. [ ] Data contract (`lib/data/types.ts`) + JSON data source
-2. [ ] `scripts/gen-sample.ts` → `data/sample/` (auth category; vendors: Example Auth Co., Competitor A, B, C anonymized, `built_own`, `other`; models: 3–4; about 400 runs per model)
+2. [ ] `scripts/gen-sample.ts` → `data/sample/` (auth category; vendors: `fic_example_auth`, `fic_competitor_a`, `fic_competitor_b`, `fic_competitor_c`, `built_own`, `other`; models: 3–4; about 400 runs per model)
 3. [ ] `lib/stats` with unit tests (Wilson, Newcombe, head-to-head, pass^k)
-4. [ ] Dashboard pages ported from the mockup, reading through the data layer
-5. [ ] `scripts/import-sail.ts` + `scripts/import-supabase-mcp.ts` → `data/public/`
-6. [ ] Suggestions page (static + routing signals, persuasion lint, ranking)
-7. [ ] Matchups page + checked AI summary with template fallback
-8. [ ] Provenance badges everywhere; "Run test" placeholder
-9. [ ] Deploy to Vercel; rehearse with cached outputs and no live API calls needed
+4. [ ] shadcn setup: init, theme tokens in `globals.css`, app shell with sidebar, light/dark mode
+5. [ ] Dashboard pages built from shadcn components, reading through the data layer
+6. [ ] `scripts/import-sail.ts` + `scripts/import-supabase-mcp.ts` → `data/public/`
+7. [ ] Suggestions page (static + routing signals, persuasion lint, ranking)
+8. [ ] Matchups page + checked AI summary with template fallback
+9. [ ] Provenance badges everywhere; "Run test" placeholder
+10. [ ] Deploy to Vercel; rehearse with cached outputs and no live API calls needed
 
 ## Open decisions
 
