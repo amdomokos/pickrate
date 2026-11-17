@@ -330,7 +330,7 @@ Leave visible hooks for this in the UI: a "Run test" button showing "Queued, com
 1. [x] Data contract (`lib/data/types.ts`) + JSON data source
 2. [x] `scripts/gen-sample.ts` → `data/sample/` (auth category; vendors: `fic_example_auth`, `fic_competitor_a`, `fic_competitor_b`, `fic_competitor_c`, `built_own`, `other`; models: 3–4; about 400 runs per model)
 3. [x] `lib/stats` with unit tests (Wilson, Newcombe, head-to-head, pass^k)
-4. [ ] shadcn setup: init, theme tokens in `globals.css`, app shell with sidebar, light/dark mode
+4. [x] shadcn setup: init, theme tokens in `globals.css`, app shell with sidebar, light/dark mode
 5. [ ] Dashboard pages built from shadcn components, reading through the data layer
 6. [ ] `scripts/import-sail.ts` + `scripts/import-supabase-mcp.ts` → `data/public/`
 7. [ ] Suggestions page (static + routing signals, persuasion lint, ranking)
