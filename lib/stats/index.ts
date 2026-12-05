@@ -314,3 +314,11 @@ export function failureBreakdown(
     .map(([type, count]) => ({ type, count }))
     .sort((a, b) => b.count - a.count)
 }
+
+/** Share of non-forced runs that picked any of `vendorIds` (e.g. a group of competitors). */
+export function pickRateAny(runs: Run[], vendorIds: string[]): RateWithRange {
+  const ids = new Set(vendorIds)
+  const eligible = runs.filter((r) => r.mode !== "forced")
+  const picked = eligible.filter((r) => ids.has(r.pickedVendorId))
+  return wilsonInterval(picked.length, eligible.length)
+}

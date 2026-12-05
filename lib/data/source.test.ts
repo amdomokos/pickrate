@@ -11,8 +11,8 @@ async function readJsonRuns(filePath: string) {
   return arr.map((item: unknown, i: number) => {
     try {
       return RunSchema.parse(item)
-    } catch (e: any) {
-      throw new Error(`${path.basename(filePath)} row ${i}: ${e.message}`)
+    } catch (e) {
+      throw new Error(`${path.basename(filePath)} row ${i}: ${(e as Error).message}`)
     }
   })
 }

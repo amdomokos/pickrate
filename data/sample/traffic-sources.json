@@ -1,0 +1,33 @@
+[
+  {
+    "vendorId": "fic_example_auth",
+    "channel": "docs",
+    "status": "connected",
+    "sourceLabel": "Docs server logs",
+    "connectedAt": "2026-08-03T00:00:00.000Z",
+    "provenance": "sample"
+  },
+  {
+    "vendorId": "fic_example_auth",
+    "channel": "remote_mcp",
+    "status": "connected",
+    "sourceLabel": "Remote MCP server logs",
+    "connectedAt": "2026-09-01T00:00:00.000Z",
+    "provenance": "sample"
+  },
+  {
+    "vendorId": "fic_example_auth",
+    "channel": "api_signups",
+    "status": "not_connected",
+    "sourceLabel": "Sign-up webhook",
+    "provenance": "sample"
+  },
+  {
+    "vendorId": "fic_example_auth",
+    "channel": "sdk_downloads",
+    "status": "connected",
+    "sourceLabel": "npm download counts",
+    "connectedAt": "2026-08-03T00:00:00.000Z",
+    "provenance": "sample"
+  }
+]

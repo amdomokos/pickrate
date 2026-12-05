@@ -4,6 +4,7 @@
  */
 
 import fs from "fs"
+import type { z } from "zod"
 import path from "path"
 import {
   VendorSchema,
@@ -11,15 +12,14 @@ import {
   RunSchema,
   ToolCallSchema,
   SuggestionSchema,
+  TrafficSourceSchema,
+  TrafficPointSchema,
 } from "../lib/data/types"
 
 const dir = path.join(process.cwd(), "data", "sample")
 const errors: string[] = []
 
-function loadAndValidate<T>(
-  file: string,
-  schema: { safeParse: (d: unknown) => { success: boolean; error?: any; data?: T } }
-): T[] {
+function loadAndValidate<T>(file: string, schema: z.ZodType<T>): T[] {
   const filePath = path.join(dir, file)
   const raw = JSON.parse(fs.readFileSync(filePath, "utf-8"))
   if (!Array.isArray(raw)) {
@@ -34,7 +34,7 @@ function loadAndValidate<T>(
         errors.push(`${file} row ${i}: ${issue.path.join(".")} — ${issue.message}`)
       }
     } else {
-      valid.push(res.data as T)
+      valid.push(res.data)
     }
   }
   return valid
@@ -46,6 +46,8 @@ const prompts = loadAndValidate("prompts.json", PromptSchema)
 const runs = loadAndValidate("runs.json", RunSchema)
 const toolCalls = loadAndValidate("tool-calls.json", ToolCallSchema)
 const suggestions = loadAndValidate("suggestions.json", SuggestionSchema)
+const trafficSources = loadAndValidate("traffic-sources.json", TrafficSourceSchema)
+const traffic = loadAndValidate("traffic.json", TrafficPointSchema)
 
 // Build indexes
 const vendorIds = new Set(vendors.map((v) => v.id))
@@ -112,6 +114,35 @@ for (let i = 0; i < suggestions.length; i++) {
   }
 }
 
+// Check traffic: rows only for connected channels, on or after connectedAt, no duplicates
+const sourceByChannel = new Map<string, (typeof trafficSources)[number]>()
+for (let i = 0; i < trafficSources.length; i++) {
+  const s = trafficSources[i]
+  const key = `${s.vendorId}/${s.channel}`
+  if (sourceByChannel.has(key)) {
+    errors.push(`traffic-sources.json row ${i}: duplicate source for ${key}`)
+  }
+  sourceByChannel.set(key, s)
+  if (!vendorIds.has(s.vendorId)) {
+    errors.push(`traffic-sources.json row ${i}: vendorId "${s.vendorId}" not in vendors`)
+  }
+}
+const trafficKeys = new Set<string>()
+for (let i = 0; i < traffic.length; i++) {
+  const p = traffic[i]
+  const source = sourceByChannel.get(`${p.vendorId}/${p.channel}`)
+  if (!source || source.status !== "connected") {
+    errors.push(`traffic.json row ${i}: ${p.vendorId}/${p.channel} is not a connected source`)
+  } else if (source.connectedAt && p.date < source.connectedAt.slice(0, 10)) {
+    errors.push(`traffic.json row ${i}: date ${p.date} is before the source was connected`)
+  }
+  const key = `${p.vendorId}/${p.channel}/${p.metric}/${p.date}`
+  if (trafficKeys.has(key)) {
+    errors.push(`traffic.json row ${i}: duplicate row for ${key}`)
+  }
+  trafficKeys.add(key)
+}
+
 // Run count per model
 const modelCounts: Record<string, number> = {}
 for (const r of runs) {
@@ -125,6 +156,8 @@ console.log(`Prompts: ${prompts.length}`)
 console.log(`Runs: ${runs.length}`)
 console.log(`Tool calls: ${toolCalls.length}`)
 console.log(`Suggestions: ${suggestions.length}`)
+console.log(`Traffic sources: ${trafficSources.length}`)
+console.log(`Traffic rows: ${traffic.length}`)
 console.log()
 console.log("Runs per model:")
 for (const [model, count] of Object.entries(modelCounts).sort()) {

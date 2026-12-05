@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest"
-import { RunSchema, SuggestionSchema } from "./types"
+import type { z } from "zod"
+import {
+  RunSchema,
+  SuggestionSchema,
+  TrafficPointSchema,
+  TrafficSourceSchema,
+} from "./types"
 
 function makeRun(overrides: Record<string, unknown> = {}) {
   return {
@@ -39,10 +45,10 @@ function makeSuggestion(overrides: Record<string, unknown> = {}) {
   }
 }
 
-function getIssues(schema: { safeParse: (d: unknown) => any }, data: unknown): string[] {
+function getIssues(schema: z.ZodType, data: unknown): string[] {
   const result = schema.safeParse(data)
   if (result.success) return []
-  return result.error.issues.map((i: any) => i.message)
+  return result.error.issues.map((i) => i.message)
 }
 
 describe("RunSchema validation", () => {
@@ -182,5 +188,83 @@ describe("SuggestionSchema validation", () => {
         })
       )
     ).not.toThrow()
+  })
+})
+
+describe("TrafficSourceSchema", () => {
+  const source = {
+    vendorId: "fic_example_auth",
+    channel: "docs",
+    status: "connected",
+    sourceLabel: "Docs server logs",
+    connectedAt: "2026-09-01T00:00:00.000Z",
+    provenance: "sample",
+  }
+
+  it("accepts a connected source with connectedAt", () => {
+    expect(TrafficSourceSchema.safeParse(source).success).toBe(true)
+  })
+
+  it("accepts a source that is not connected and has no connectedAt", () => {
+    expect(
+      TrafficSourceSchema.safeParse({
+        ...source,
+        status: "not_connected",
+        connectedAt: undefined,
+      }).success
+    ).toBe(true)
+  })
+
+  it("rejects connectedAt on a source that is not connected", () => {
+    expect(
+      TrafficSourceSchema.safeParse({ ...source, status: "not_connected" }).success
+    ).toBe(false)
+  })
+
+  it("rejects a connected source with no connectedAt", () => {
+    expect(
+      TrafficSourceSchema.safeParse({ ...source, connectedAt: undefined }).success
+    ).toBe(false)
+  })
+
+  it("rejects sample rows for a real vendor", () => {
+    expect(TrafficSourceSchema.safeParse({ ...source, vendorId: "clerk" }).success).toBe(
+      false
+    )
+  })
+})
+
+describe("TrafficPointSchema", () => {
+  const point = {
+    vendorId: "fic_example_auth",
+    channel: "remote_mcp",
+    date: "2026-11-16",
+    metric: "sessions",
+    value: 42,
+    provenance: "sample",
+  }
+
+  it("accepts a metric the channel reports", () => {
+    expect(TrafficPointSchema.safeParse(point).success).toBe(true)
+  })
+
+  it("rejects a metric from another channel", () => {
+    const res = TrafficPointSchema.safeParse({ ...point, metric: "downloads" })
+    expect(res.success).toBe(false)
+    expect(res.error?.issues[0].path).toEqual(["metric"])
+  })
+
+  it("rejects negative or fractional values and bad dates", () => {
+    expect(TrafficPointSchema.safeParse({ ...point, value: -1 }).success).toBe(false)
+    expect(TrafficPointSchema.safeParse({ ...point, value: 1.5 }).success).toBe(false)
+    expect(TrafficPointSchema.safeParse({ ...point, date: "Nov 16" }).success).toBe(false)
+  })
+
+  it("allows a real vendor only when the row is not sample data", () => {
+    expect(TrafficPointSchema.safeParse({ ...point, vendorId: "clerk" }).success).toBe(false)
+    expect(
+      TrafficPointSchema.safeParse({ ...point, vendorId: "clerk", provenance: "measured" })
+        .success
+    ).toBe(true)
   })
 })

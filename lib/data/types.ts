@@ -217,6 +217,76 @@ export const SuggestionSchema = SuggestionBaseSchema.superRefine((s, ctx) => {
   }
 })
 
+// --- AI traffic ---
+
+export const TrafficChannel = z.enum([
+  "docs",
+  "remote_mcp",
+  "api_signups",
+  "sdk_downloads",
+])
+
+// Metrics each channel may report. The first one is the channel's headline metric.
+export const trafficMetrics = {
+  docs: ["agent_visits", "crawler_visits"],
+  remote_mcp: ["sessions", "tool_calls"],
+  api_signups: ["agent_signups"],
+  sdk_downloads: ["downloads"],
+} as const satisfies Record<z.infer<typeof TrafficChannel>, readonly string[]>
+
+export const TrafficSourceSchema = z
+  .object({
+    vendorId: z.string(),
+    channel: TrafficChannel,
+    status: z.enum(["connected", "not_connected"]),
+    sourceLabel: z.string(),
+    connectedAt: z.string().datetime().optional(),
+    provenance: Provenance,
+  })
+  .superRefine((s, ctx) => {
+    if ((s.status === "connected") !== !!s.connectedAt) {
+      ctx.addIssue({
+        code: "custom",
+        message: "connectedAt must be set iff status is connected",
+        path: ["connectedAt"],
+      })
+    }
+    if (s.provenance === "sample" && !isAllowedSampleVendor(s.vendorId)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Sample traffic sources may only reference fictional vendors",
+        path: ["vendorId"],
+      })
+    }
+  })
+
+// One row per vendor × channel × metric × day.
+export const TrafficPointSchema = z
+  .object({
+    vendorId: z.string(),
+    channel: TrafficChannel,
+    date: z.string().date(),
+    metric: z.string(),
+    value: z.number().int().nonnegative(),
+    provenance: Provenance,
+  })
+  .superRefine((p, ctx) => {
+    if (!(trafficMetrics[p.channel] as readonly string[]).includes(p.metric)) {
+      ctx.addIssue({
+        code: "custom",
+        message: `Metric "${p.metric}" is not reported by channel "${p.channel}"`,
+        path: ["metric"],
+      })
+    }
+    if (p.provenance === "sample" && !isAllowedSampleVendor(p.vendorId)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Sample traffic may only reference fictional vendors",
+        path: ["vendorId"],
+      })
+    }
+  })
+
 // --- Inferred types ---
 
 export type Vendor = z.infer<typeof VendorSchema>
@@ -226,6 +296,10 @@ export type ToolCall = z.infer<typeof ToolCallSchema>
 export type DescriptionScore = z.infer<typeof DescriptionScoreSchema>
 export type Suggestion = z.infer<typeof SuggestionSchema>
 export type Lift = z.infer<typeof LiftSchema>
+export type ProvenanceKind = z.infer<typeof Provenance>
+export type TrafficChannel = z.infer<typeof TrafficChannel>
+export type TrafficSource = z.infer<typeof TrafficSourceSchema>
+export type TrafficPoint = z.infer<typeof TrafficPointSchema>
 
 // --- Filter types (typed from schemas) ---
 
@@ -235,7 +309,7 @@ export interface RunFilter {
   model?: string
   mode?: Run["mode"]
   harness?: Run["harness"]
-  provenance?: z.infer<typeof Provenance>
+  provenance?: ProvenanceKind
   datasetVersion?: string
 }
 

@@ -111,8 +111,9 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: var(--primary);
-  --chart-1: var(--primary);
-  --chart-2: var(--warning);
+  /* Darker than --primary / --warning so chart marks stay in the dark-mode lightness band */
+  --chart-1: #5f7bf2;
+  --chart-2: #d4722f;
   --chart-3: oklch(0.86 0.02 265);
   --chart-4: oklch(0.68 0.02 265);
   --chart-5: oklch(0.5 0.02 265);

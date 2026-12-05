@@ -1,4 +1,4 @@
-import { RunSchema, ToolCallSchema, SuggestionSchema, VendorSchema, PromptSchema } from '../lib/data/types'
+import { RunSchema, ToolCallSchema, SuggestionSchema, VendorSchema, PromptSchema, TrafficSourceSchema, TrafficPointSchema } from '../lib/data/types'
 import fs from 'fs'
 import path from 'path'
 
@@ -8,6 +8,8 @@ const tcs = JSON.parse(fs.readFileSync(path.join(dir, 'tool-calls.json'), 'utf-8
 const sugs = JSON.parse(fs.readFileSync(path.join(dir, 'suggestions.json'), 'utf-8'))
 const vendors = JSON.parse(fs.readFileSync(path.join(dir, 'vendors.json'), 'utf-8'))
 const prompts = JSON.parse(fs.readFileSync(path.join(dir, 'prompts.json'), 'utf-8'))
+const trafficSources = JSON.parse(fs.readFileSync(path.join(dir, 'traffic-sources.json'), 'utf-8'))
+const traffic = JSON.parse(fs.readFileSync(path.join(dir, 'traffic.json'), 'utf-8'))
 
 let errors = 0
 for (const [i, r] of runs.entries()) {
@@ -30,5 +32,13 @@ for (const [i, p] of prompts.entries()) {
   const res = PromptSchema.safeParse(p)
   if (!res.success) { console.error('Prompt', i, JSON.stringify(res.error.issues)); errors++ }
 }
-console.log(`Validated: ${runs.length} runs, ${tcs.length} tool calls, ${sugs.length} suggestions, ${vendors.length} vendors, ${prompts.length} prompts`)
+for (const [i, t] of trafficSources.entries()) {
+  const res = TrafficSourceSchema.safeParse(t)
+  if (!res.success) { console.error('TrafficSource', i, JSON.stringify(res.error.issues)); errors++ }
+}
+for (const [i, t] of traffic.entries()) {
+  const res = TrafficPointSchema.safeParse(t)
+  if (!res.success) { console.error('Traffic', i, JSON.stringify(res.error.issues)); errors++ }
+}
+console.log(`Validated: ${runs.length} runs, ${tcs.length} tool calls, ${sugs.length} suggestions, ${vendors.length} vendors, ${prompts.length} prompts, ${trafficSources.length} traffic sources, ${traffic.length} traffic rows`)
 console.log(errors === 0 ? 'ALL ROWS VALID' : errors + ' errors')

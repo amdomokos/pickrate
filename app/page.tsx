@@ -1,14 +1,8 @@
-import { PageHeader } from "@/components/pickrate/page-header"
-import { PagePlaceholder } from "@/components/pickrate/page-placeholder"
+import { redirect } from "next/navigation"
 
-export default function OverviewPage() {
-  return (
-    <>
-      <PageHeader
-        title="Overview"
-        description="How often AI agents pick your product and get it working."
-      />
-      <PagePlaceholder description="Pick rate, success rate, the leaderboard and the funnel will show here." />
-    </>
-  )
+import { DEMO_VENDOR_ID } from "@/lib/demo-config"
+import { productPath } from "@/lib/nav"
+
+export default function Home() {
+  redirect(productPath(DEMO_VENDOR_ID))
 }

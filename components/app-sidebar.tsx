@@ -1,7 +1,8 @@
 "use client"
 
+import { Suspense } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { useParams, usePathname, useSearchParams } from "next/navigation"
 import { CrosshairIcon } from "lucide-react"
 
 import {
@@ -15,47 +16,80 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar"
-import { isNavItemActive, navItems } from "@/lib/nav"
+import { isNavItemActive, navItems, productIdOf, productPath } from "@/lib/nav"
 
-export function AppSidebar() {
+function NavMenu({ productId, test }: { productId: string; test: string | null }) {
   const pathname = usePathname()
 
   return (
-    <Sidebar collapsible="icon">
-      <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<Link href="/" />}>
-              <span className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                <CrosshairIcon />
-              </span>
-              <span className="font-heading text-base font-semibold">
-                Pickrate
-              </span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarHeader>
+    <SidebarMenu className="gap-1">
+      {navItems.map((item) => (
+        <SidebarMenuItem key={item.path}>
+          <SidebarMenuButton
+            isActive={isNavItemActive(pathname, productId, item.path)}
+            tooltip={item.title}
+            render={<Link href={productPath(productId, item.path, test)} />}
+          >
+            <item.icon />
+            <span>{item.title}</span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      ))}
+    </SidebarMenu>
+  )
+}
+
+// Links keep the selected test, which is only known once the URL is read.
+function NavMenuWithTest({ productId }: { productId: string }) {
+  const test = useSearchParams().get("test")
+  return <NavMenu productId={productId} test={test} />
+}
+
+function SidebarLogo({ href }: { href: string }) {
+  return (
+    <SidebarHeader>
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton size="lg" render={<Link href={href} />}>
+            <span className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+              <CrosshairIcon />
+            </span>
+            <span className="font-heading text-base font-semibold">
+              Pickrate
+            </span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
+    </SidebarHeader>
+  )
+}
+
+function ProductSidebar() {
+  const productId = productIdOf(useParams())
+
+  return (
+    <>
+      <SidebarLogo href={productPath(productId)} />
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupContent>
-            <SidebarMenu className="gap-1">
-              {navItems.map((item) => (
-                <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton
-                    isActive={isNavItemActive(pathname, item.href)}
-                    tooltip={item.title}
-                    render={<Link href={item.href} />}
-                  >
-                    <item.icon />
-                    <span>{item.title}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
+            <Suspense fallback={<NavMenu productId={productId} test={null} />}>
+              <NavMenuWithTest productId={productId} />
+            </Suspense>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+    </>
+  )
+}
+
+export function AppSidebar() {
+  return (
+    <Sidebar collapsible="icon">
+      {/* The product is unknown only in the generic /[product] shell, which 404s. */}
+      <Suspense fallback={<SidebarLogo href="/" />}>
+        <ProductSidebar />
+      </Suspense>
       <SidebarRail />
     </Sidebar>
   )

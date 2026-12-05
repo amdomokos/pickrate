@@ -56,10 +56,12 @@ Build a **working demo website for the club presentation next week**, entirely f
 
 ```
 app/
-  page.tsx                 overview dashboard (Example Auth Co.)
-  tests/ fixes/ traffic/   other dashboard tabs from the mockup
-  matchups/page.tsx        product A vs product B
-  suggestions/page.tsx     suggestion list + detail
+  page.tsx                 redirects to /fic_example_auth
+  [product]/layout.tsx     app shell for one product; prerendered per ACCOUNT_PRODUCT_IDS
+  [product]/page.tsx       overview dashboard (?test= picks the test round)
+  [product]/tests/ fixes/ traffic/   other dashboard tabs from the mockup
+  [product]/matchups/      product A vs product B
+  [product]/suggestions/   suggestion list + detail
   api/ingest/route.ts      later: pipeline writes runs here
   globals.css              theme tokens (shadcn CSS variables, chart colors)
 components/
@@ -74,7 +76,10 @@ lib/
   data/source.ts           DataSource interface + getDataSource()
   data/json-source.ts      reads data/*.json (now)
   data/postgres-source.ts  stub (later)
-  stats/                   rates, intervals, significance, head-to-head, pass^k
+  stats/                   rates, intervals, significance, head-to-head, pass^k,
+                           test rounds (rounds.ts), traffic windows (traffic.ts)
+  dashboard/               pure page builders (overview, tests, traffic) + cached
+                           loaders (load.ts) that read only through DataSource
   suggest/                 signals, rubric, lint, ranking
   llm.ts                   one swappable text-generation function + cache
 data/
@@ -114,10 +119,11 @@ docs/
 
 | Need | shadcn pieces |
 |---|---|
-| App shell | `Sidebar` with Overview, Tests, Matchups, Suggestions, AI traffic; header with product switcher (`Select`), category, date range, mode toggle |
+| App shell | `Sidebar` with Overview, Tests, Matchups, Suggestions, AI traffic; header with product switcher (`Select`, the account's own products only), category, test picker (`Select` of test rounds, Overview and Tests only), mode toggle. See "Product and test selection" |
 | KPI tile | `Card` with metric name, big number, `± range · n` in muted text, `ChangeBadge` (a `Badge` reading "Real change −12" or "Within normal variation"), `Tooltip` explaining the range |
 | Trend over time | `ChartContainer` + `LineChart`/`AreaChart` with reference lines labeled at model launches |
-| Leaderboard | `Table` with an inline bar per row; "Built their own" row highlighted with the orange token and a label |
+| Leaderboard | `Table` with an inline bar per row; "Built their own" row highlighted with the orange token and a label. Rows follow the product-list rule below |
+| Runs table (Tests) | `DataTable` (TanStack) with filters for model, run type and picked product; quick `ToggleGroup` chips All · You · Not you · Built their own; rows where you were picked tinted `bg-primary/5`; long prompts truncated with the full text in a `Tooltip` after a 500 ms hover |
 | By model | `Table`, or grouped `BarChart` |
 | Funnel | horizontal `BarChart` (Found → Chosen → Set up → Working) |
 | Top issue + evidence | `Card` + `Accordion` steps; full trace in a `Sheet` |
@@ -127,6 +133,13 @@ docs/
 | Provenance | `ProvenanceBadge`: `outline` = Sample, `secondary` = Public, `default` = Measured, each with a `Tooltip` naming the source |
 | Not enough data | `Skeleton` while loading; empty state reading "Not enough runs yet (n < 30)" |
 | Run test | `Button` that opens a `Dialog` reading "Queued, coming soon," plus a `Sonner` toast |
+
+**Product-list rule** (leaderboard rows, the "Picked" filter, any long list of products), in `lib/dashboard/product-groups.ts`:
+- Order and groups: **you** (pinned, "You" badge) → **Built their own** → **top 4 competitors** by picks in the current view (you plus 4 mirrors a gateway top-5) → **All other competitors (N)** as one group → **Other (unrecognized)** last.
+- Never fold named competitors into "Other": `other` means a pick that matched no known product, and must stay separate from known competitors outside the top 4.
+- The folded group stays usable: as a leaderboard row (its combined pick rate) and as a filter option (all of them at once).
+- Filters show a run count on every option. Once there are more than 4 competitors, the filter becomes searchable (`Command` in `Popover`) and search finds each competitor by name.
+- Your product gets light highlighting wherever it's listed (badge always; a `bg-primary/5` row tint in run lists). The badge carries the meaning; the tint only helps scanning.
 
 **Look:** dense but calm, like Linear or Vercel's dashboard. Lots of whitespace in cards, tabular numbers (`tabular-nums`), one accent color per view, no gradients or decorative illustrations.
 
@@ -175,6 +188,13 @@ Schema structure: `RunBaseSchema` (plain `z.object`) is exported for `.pick()`/`
 
 **toolCalls:** `runId, seq, server, tool, argsValid, ok, errorKind?, latencyMs?, provenance`
 
+**trafficSources** (one per vendor × channel): `vendorId, channel, status ("connected" | "not_connected"), sourceLabel, connectedAt? (datetime), provenance`
+
+**traffic** (daily AI traffic counts): `vendorId, channel, date (YYYY-MM-DD), metric, value (int ≥ 0), provenance`
+- Channels: `docs`, `remote_mcp`, `api_signups`, `sdk_downloads`. Allowed metrics per channel live in `trafficMetrics` in `lib/data/types.ts`; the first is the channel's headline metric.
+- Rules (`superRefine`): `connectedAt` set iff `status === "connected"`; a metric must belong to its channel; sample rows may only use `fic_` vendors. `check:data` also checks that traffic rows exist only for connected channels, on or after `connectedAt`, with no duplicates.
+- Traffic values are counts, not rates: changes are shown as plain percentages vs the previous window, with no range and no "Real change" label.
+
 **descriptionScores** (static MCP description quality): `server, tool, description, score (0–100), missingPoints[], source, sourceUrl, capturedAt (datetime), provenance`
 
 **suggestions:**
@@ -201,10 +221,13 @@ Suggestion consistency rules (via `superRefine`):
 ```ts
 interface DataSource {
   getVendors(category: string): Promise<Vendor[]>
+  getPrompts(category: string): Promise<Prompt[]>
   getRuns(filter: RunFilter): Promise<Run[]>
   getToolCalls(filter: ToolCallFilter): Promise<ToolCall[]>
   getDescriptionScores(server?: string): Promise<DescriptionScore[]>
   getSuggestions(vendorId: string): Promise<Suggestion[]>
+  getTrafficSources(vendorId: string): Promise<TrafficSource[]>
+  getTraffic(vendorId: string): Promise<TrafficPoint[]>
 }
 ```
 `RunFilter` uses `pickedVendorId` (not `vendorId`) to be explicit about which vendor field it filters. Filter field types are derived from the schemas (e.g. `harness?: Run["harness"]`).
@@ -217,8 +240,23 @@ interface DataSource {
 - **Change or difference between two rates:** Newcombe interval for the difference of two proportions. If it excludes 0, the label is "Real change"; otherwise "Within normal variation."
 - **Head-to-head preference (A vs B):** among runs that picked A or B, `A / (A + B)` with a Wilson range. When candidate sets vary (gateway shortlists), fit a Luce/Bradley-Terry model with the MM algorithm and report win probability `w_A / (w_A + w_B)`.
 - **pass^k (works every time):** per prompt with `n` tries and `c` successes, `C(c,k)/C(n,k)`, averaged over prompts. Show k = 3.
-- **Funnel:** Found (in shortlist or mentioned) → Chosen → Set up → Working, each as a share of runs.
+- **Funnel:** Found → Chosen → Set up → Working, each as a share of **gateway searches**: open-task (`mode: "agent"`) runs with a `shortlist`. Found = the product is in the shortlist, so Found equals the Top-5 rate. Runs without a shortlist are left out: they can't show whether the agent saw the product, only whether it picked it, which made Found a floor (43% vs a 77% Top-5 rate in the sample data). Once the pipeline records `consideredVendorIds` (see "The pipeline slot"), widen the funnel to all open tasks with Found = in the shortlist or in `consideredVendorIds`.
+- **Test round:** all runs created on the same UTC date. KPI changes compare the latest round with the one before; the trend plots one point per round. Models that first appear after the first round are marked on the trend as "added".
 - Rule of thumb for planning: about 300–400 runs per model per category gives roughly ±5–6 points; 30 runs gives about ±18.
+
+## Product and test selection (built in step 5a)
+
+URL helpers live in `lib/nav.ts` (`productPath`, `pagePathOf`, `parseTestParam`).
+
+- **Product switcher lists only the account's own products** (`ACCOUNT_PRODUCT_IDS` in `lib/demo-config.ts`). Competitors never get a dashboard of their own; comparisons with them live in Matchups. With one product, the switcher is just the product name (the demo case).
+- **Product goes in the URL path:** pages move under `app/[product]/` (overview, tests, traffic, matchups, suggestions), and `/` redirects to `/fic_example_auth`. `generateStaticParams` lists the account's products so pages stay prerendered. The `[product]` layout receives `params`, so the header, sidebar links and "You" badge follow the product. Switching product keeps the current sub-page.
+- **The date range is replaced by a test picker.** The dashboard works in test rounds, not calendar windows, so the header shows "Test: Nov 16, 2026 (latest)" with one option per round, on Overview and Tests only. Choosing a round shows the dashboard as of that test: KPI changes compare it with the round before; leaderboard, by model, funnel, top issue and pick sources use that round; the trend marks it with a solid "Shown test" line. Builders take an `asOf` date (`shownRoundIndex` in `lib/stats/rounds.ts`); an unknown date falls back to the latest. Pages showing an earlier test say "Earlier test" with a "Go to latest test" button, and Tests-page round dates link to that test.
+- **The selected test lives in the URL** as `?test=YYYY-MM-DD` (absent = latest). Reading it makes pages dynamic under `cacheComponents`, so each of those pages wraps its content in its own `<Suspense fallback={<PageSkeleton />}>` and awaits `params`/`searchParams` inside it. Loaders stay cached per (product, test). Sidebar links keep the `test` param.
+- **Rules that keep navigations instant and the build passing** (Cache Components):
+  - The `[product]` layout never awaits `params`. Client components read the product with `useParams()` (`productIdOf` in `lib/nav.ts`); pages check it against `ACCOUNT_PRODUCT_IDS` and call `notFound()`.
+  - A `loading.tsx` or other boundary in a shared layout does not cover client navigations between sibling pages, so the boundary goes inside the page.
+  - Client components that call `useParams`, `usePathname` or `useSearchParams` sit inside `Suspense`. Next.js also prerenders a generic `/[product]` shell with no product, where those hooks suspend; its fallbacks must not call the same hooks.
+- **AI traffic keeps calendar windows.** Traffic is daily counts, so the traffic page gets its own 7 / 30 / 90-day toggle (`ToggleGroup`, `?days=`, default 30) and the header test picker is hidden there. A window longer than the data says "Data for N of 90 days"; a change is shown only when both windows are complete. The overview traffic card stays at 30 days.
 
 ## Feature specs
 
@@ -319,6 +357,7 @@ When there's budget:
 - **Pick detection:** read the diff and `package.json` for new dependencies, mapped to vendor ids via `npmPackages`. Hand-written session/auth code counts as `built_own`. Use an LLM classifier only as a fallback.
 - **Success check:** build passes plus a Playwright script (for example, sign up and log in a test user). Prefer code checks over LLM judges, because judge variance is large (LiveMCPBench reruns ranged 57.9–76.8%).
 - **Logging:** log every MCP `tools/call` into `toolCalls`.
+- **Considered products:** add `consideredVendorIds?: string[]` to runs (a data contract change): products the agent looked at, from the trace (docs fetched, packages searched or installed and removed, products named in its reasoning), mapped via `npmPackages` and docs domains. Then widen the funnel to all open tasks (see Stats → Funnel). Until then the funnel counts gateway searches only.
 - **Output:** JSONL of `runs` and `toolCalls` that pass the zod schemas, sent via `POST /api/ingest` or `scripts/ingest.ts`. Nothing in `app/` changes.
 - **Triggers:** vendor release, model launch, weekly.
 - **Budget guide:** agent runs about $0.30–2 each; memory-mode runs cost pennies.
@@ -331,7 +370,8 @@ Leave visible hooks for this in the UI: a "Run test" button showing "Queued, com
 2. [x] `scripts/gen-sample.ts` → `data/sample/` (auth category; vendors: `fic_example_auth`, `fic_competitor_a`, `fic_competitor_b`, `fic_competitor_c`, `built_own`, `other`; models: 3–4; about 400 runs per model)
 3. [x] `lib/stats` with unit tests (Wilson, Newcombe, head-to-head, pass^k)
 4. [x] shadcn setup: init, theme tokens in `globals.css`, app shell with sidebar, light/dark mode
-5. [ ] Dashboard pages built from shadcn components, reading through the data layer
+5. [x] Dashboard pages built from shadcn components, reading through the data layer
+5a. [x] Product in the URL path (own products only) + test picker replacing the date range (see "Product and test selection")
 6. [ ] `scripts/import-sail.ts` + `scripts/import-supabase-mcp.ts` → `data/public/`
 7. [ ] Suggestions page (static + routing signals, persuasion lint, ranking)
 8. [ ] Matchups page + checked AI summary with template fallback

@@ -9,7 +9,6 @@ import {
   successRate,
   pickRate,
   buildRate,
-  topFiveRate,
 } from "./index"
 import type { Run } from "../data/types"
 

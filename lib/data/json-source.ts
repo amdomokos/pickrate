@@ -2,17 +2,23 @@ import fs from "fs/promises"
 import path from "path"
 import {
   VendorSchema,
+  PromptSchema,
   RunSchema,
   ToolCallSchema,
   DescriptionScoreSchema,
   SuggestionSchema,
+  TrafficSourceSchema,
+  TrafficPointSchema,
 } from "./types"
 import type {
   Vendor,
+  Prompt,
   Run,
   ToolCall,
   DescriptionScore,
   Suggestion,
+  TrafficSource,
+  TrafficPoint,
   RunFilter,
   ToolCallFilter,
 } from "./types"
@@ -24,8 +30,8 @@ async function readJson<T>(filePath: string, schema: { parse: (d: unknown) => T 
   let raw: string
   try {
     raw = await fs.readFile(filePath, "utf-8")
-  } catch (e: any) {
-    if (e.code === "ENOENT") return []
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return []
     throw e
   }
   const arr = JSON.parse(raw)
@@ -33,19 +39,16 @@ async function readJson<T>(filePath: string, schema: { parse: (d: unknown) => T 
   return arr.map((item, i) => {
     try {
       return schema.parse(item)
-    } catch (e: any) {
-      throw new Error(`${path.basename(filePath)} row ${i}: ${e.message}`)
+    } catch (e) {
+      throw new Error(`${path.basename(filePath)} row ${i}: ${(e as Error).message}`)
     }
   })
 }
 
-function matchesFilter<T extends Record<string, any>>(
-  item: T,
-  filter: Record<string, any>
-): boolean {
+function matchesFilter(item: object, filter: object): boolean {
   for (const [key, value] of Object.entries(filter)) {
     if (value === undefined) continue
-    if (item[key] !== value) return false
+    if ((item as Record<string, unknown>)[key] !== value) return false
   }
   return true
 }
@@ -57,6 +60,14 @@ export class JsonDataSource implements DataSource {
       VendorSchema
     )
     return all.filter((v) => v.category === category)
+  }
+
+  async getPrompts(category: string): Promise<Prompt[]> {
+    const all = await readJson(
+      path.join(DATA_DIR, "sample", "prompts.json"),
+      PromptSchema
+    )
+    return all.filter((p) => p.category === category)
   }
 
   async getRuns(filter: RunFilter): Promise<Run[]> {
@@ -90,5 +101,21 @@ export class JsonDataSource implements DataSource {
       SuggestionSchema
     )
     return all.filter((s) => s.vendorId === vendorId)
+  }
+
+  async getTrafficSources(vendorId: string): Promise<TrafficSource[]> {
+    const all = await readJson(
+      path.join(DATA_DIR, "sample", "traffic-sources.json"),
+      TrafficSourceSchema
+    )
+    return all.filter((s) => s.vendorId === vendorId)
+  }
+
+  async getTraffic(vendorId: string): Promise<TrafficPoint[]> {
+    const all = await readJson(
+      path.join(DATA_DIR, "sample", "traffic.json"),
+      TrafficPointSchema
+    )
+    return all.filter((p) => p.vendorId === vendorId)
   }
 }

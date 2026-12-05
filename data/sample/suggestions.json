@@ -30,7 +30,7 @@
       "count": 23,
       "exampleRunIds": [
         "d73eb438-a907-4d09-8402-c802d7c57008",
-        "e658d9db-24f7-44ac-bb2d-e8717ea679b8"
+        "ea9c47c8-a88f-4fc4-aad6-e5e658d9db24"
       ]
     },
     "currentText": "Verifies a token.",
@@ -85,6 +85,22 @@
     },
     "currentText": "Sets credentials for the project.",
     "proposedText": "Stores API credentials (client_id, client_secret) for an OAuth provider. Only needed during initial setup — not for per-request auth. If you need to read the current config, use get_config instead.",
+    "status": "draft",
+    "effort": "small",
+    "provenance": "sample"
+  },
+  {
+    "id": "sug-6",
+    "vendorId": "fic_example_auth",
+    "target": "docs_page",
+    "targetRef": "https://docs.example-auth.com/nextjs/quickstart",
+    "signal": "failure_cluster",
+    "evidence": {
+      "failureType": "dashboard_api_key",
+      "docUrl": "https://docs.example-auth.com/nextjs/quickstart"
+    },
+    "currentText": "Before you install, create an API key in your dashboard and add it to .env.local.",
+    "proposedText": "To try it locally, run `npx @example-auth/nextjs init`. It creates a test key that works without an account and writes it to .env.local. Before you go live, create a production key in the dashboard (see Going to production).",
     "status": "draft",
     "effort": "small",
     "provenance": "sample"

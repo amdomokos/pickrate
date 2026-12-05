@@ -1,19 +1,25 @@
 import type {
   Vendor,
+  Prompt,
   Run,
   ToolCall,
   DescriptionScore,
   Suggestion,
+  TrafficSource,
+  TrafficPoint,
   RunFilter,
   ToolCallFilter,
 } from "./types"
 
 export interface DataSource {
   getVendors(category: string): Promise<Vendor[]>
+  getPrompts(category: string): Promise<Prompt[]>
   getRuns(filter: RunFilter): Promise<Run[]>
   getToolCalls(filter: ToolCallFilter): Promise<ToolCall[]>
   getDescriptionScores(server?: string): Promise<DescriptionScore[]>
   getSuggestions(vendorId: string): Promise<Suggestion[]>
+  getTrafficSources(vendorId: string): Promise<TrafficSource[]>
+  getTraffic(vendorId: string): Promise<TrafficPoint[]>
 }
 
 let cachedSource: DataSource | null = null
